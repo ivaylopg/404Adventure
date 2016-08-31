@@ -26,24 +26,32 @@ var Game = function(gameData, gameContainer) {
 }
 
 Game.prototype.setup = function(container) {
-  this.container = container || $("#theGame");
-  this.container.html('<span id="history"></span><br><span id="input" contenteditable="true"></span>');
-  this.input = $("#input");
-  this.output = $("#history");
+
+  // keyword 'this' gets re-scoped in document.addEventListener(),
+  // so we store the reference to the class instance here for use later
+  var gameInstance = this;
+
+  gameInstance.container = container || $("#theGame");
+  gameInstance.container.html('<span id="history"></span><br><span id="input" contenteditable="true"></span>');
+  gameInstance.input = $("#input");
+  gameInstance.output = $("#history");
+
   document.addEventListener('keypress', function(e) {
     if (e.charCode == 13) {
       e.preventDefault();
-      game.processInput()
+
+      // this is technically the only place we *have* to
+      // use 'gameInstance' instead of 'this'
+      gameInstance.processInput();
     }
   });
 
-  this.container[0].addEventListener('click', function() {
-    console.log("yo");
-    this.focus();
+  gameInstance.container[0].addEventListener('click', function() {
+    gameInstance.focus();
   });
 
-  if (this.input.length && this.output.length) {
-    this.startGame();
+  if (gameInstance.input.length && gameInstance.output.length) {
+    gameInstance.startGame();
   } else {
     console.error("Error creating game DOM");
   }
