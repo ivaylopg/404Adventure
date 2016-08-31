@@ -21,11 +21,11 @@
       line-height: 1.5em;
     }
 
-    span.history {
+    span#history {
       /*color: grey;*/
     }
 
-    span.input {
+    span#input {
       display: inline-block;
       color: transparent;
       /* depends on text shadow */
@@ -33,11 +33,11 @@
       position: relative;
     }
 
-    span.input::before {
+    span#input::before {
       content: "> ";
     }
 
-    span.input::after {
+    span#input::after {
       content: "";
       position: absolute;
       top: 50%;
@@ -77,13 +77,12 @@
 </head>
 <body>
   <div id="theGame">
-    <span class="history"></span><br>
-    <span class="input" contenteditable="true" id="edit_input_fake"></span>
   </div>
 
 
 
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
+  <script src="textgame.js"></script>
   <script src="404.js"></script>
 </body>
 </html>
