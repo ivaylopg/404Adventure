@@ -28,6 +28,7 @@
     span.input {
       display: inline-block;
       color: transparent;
+      /* depends on text shadow */
       text-shadow: 0px 0px 0px #000;
       position: relative;
     }
@@ -40,15 +41,14 @@
       content: "";
       position: absolute;
       top: 50%;
-      transform: translateY(-50%);
       right: -0.7em;
-      /* Remove display: inline-block if not required to be on the same line as text etc */
-      display: inline-block;
-      background-color: #ccc;
       vertical-align: top;
       width: 0.6em;
-      /* Set height to the line height of .text */
       height: 1.2em;
+      transform: translateY(-50%);
+      display: inline-block;
+      background-color: #ccc;
+
       /*
       Animation paramaters:
       blink = animation-name,
@@ -77,8 +77,8 @@
 </head>
 <body>
   <div id="theGame">
-    <span class="history">Lorem</span><br>
-    <span class="input" contenteditable="true" id="edit_input_fake">Input</span>
+    <span class="history"></span><br>
+    <span class="input" contenteditable="true" id="edit_input_fake"></span>
   </div>
 
 
