@@ -20,8 +20,19 @@
 
 var Game = function(gameData, gameContainer) {
   this.gameData = gameData;
-  this.score = 0;
+  this.possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
 
+  // abbreviations of corresponding index in directions array
+  this.abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
+
+  // store player state
+  this.player = {
+    score: 0,
+    inventory: [],
+    position: ""
+  }
+
+  // make it happen
   this.setup(gameContainer);
 }
 
@@ -59,7 +70,8 @@ Game.prototype.setup = function(container) {
 
 Game.prototype.startGame = function() {
   this.input.focus();
-  this.appendToHistory("Intro",false);
+  this.player.position = this.gameData.places[this.gameData.start];
+  this.showText(this.player.position.intro,false);
 }
 
 Game.prototype.focus = function () {
@@ -67,10 +79,55 @@ Game.prototype.focus = function () {
 }
 
 Game.prototype.doAction = function(parts) {
-  this.appendToHistory("I don't know what that means");
+  if (parts.length < 1) {
+    return
+  }
+
+  var command = parts[0].toLowerCase();
+
+  if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
+    this.goSomewhere(parts)
+  } else {
+    this.showText("I don't know what that means");
+  }
 }
 
-Game.prototype.appendToHistory = function(text,linebreak) {
+Game.prototype.goSomewhere = function(parts) {
+  var direction = "";
+  if (parts[0] === "go" && parts.length <= 1) {
+    this.showText('Which way would you like to go?')
+    return;
+  } else if (parts[0] === "go") {
+    direction = parts[1]
+  } else if (parts.length === 1) {
+    direction = parts[0]
+  }
+
+  direction = direction.toLowerCase();
+
+  if (this.abbrPossDirections.indexOf(direction) != -1) {
+    direction = this.possibleDirections[this.abbrPossDirections.indexOf(direction)]
+  }
+
+  if (this.player.position !== undefined) {
+    // this.showText(direction);
+    if (this.player.position.directions[direction] != undefined) {
+      var destination = this.player.position.directions[direction];
+      if (destination.conditions !== undefined) {
+        // evaluate conditions
+        this.showText("has conditions");
+      } else {
+        // go there
+      }
+    } else {
+      this.showText("You can't go that way");
+    }
+  } else {
+    console.error("'this.player.position' is undefined");
+  }
+}
+
+Game.prototype.showText = function(text,linebreak) {
   if (linebreak === undefined || linebreak === true) {
     this.output.append($("<br>")).append(document.createTextNode(text));
   } else {
@@ -84,10 +141,8 @@ Game.prototype.processInput = function() {
   var newText = this.input.text();
   if (newText !== "") {
     this.input.text("");
-    this.appendToHistory("> " + newText);
+    this.showText("> " + newText);
     var parts = newText.split(" ");
-    //doAction(parts);
     this.doAction(parts);
-    // $(".history").append($("<p>").text(newText));
   }
 }
