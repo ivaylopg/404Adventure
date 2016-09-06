@@ -56,30 +56,45 @@ Game.prototype.setup = function(container) {
   gameInstance.input = $("#input");
   gameInstance.output = $("#history");
 
-  document.addEventListener('keypress', function(e) {
-    if (e.charCode == 13) {
-      e.preventDefault();
+  try {
+   // add a keypress listener to the page to register ENTER and RETURN
+    document.addEventListener('keypress', function(e) {
+      if (e.charCode == 13) {
+        e.preventDefault();
 
-      // this is technically the only place we *have* to
-      // use 'gameInstance' instead of 'this'
-      gameInstance.processInput();
+        // this is technically the only place we *have* to
+        // use 'gameInstance' instead of 'this'
+        gameInstance.processInput();
+      }
+    });
+
+    // add a click listener to the game DIV to focus text input
+    gameInstance.container[0].addEventListener('click', function() {
+      gameInstance.focus();
+    });
+
+    if (gameInstance.input.length && gameInstance.output.length) {
+      gameInstance.startGame();
+      return;
     }
-  });
-
-  gameInstance.container[0].addEventListener('click', function() {
-    gameInstance.focus();
-  });
-
-  if (gameInstance.input.length && gameInstance.output.length) {
-    gameInstance.startGame();
-  } else {
-    console.error("Error creating game DOM");
   }
+  catch (e) {
+    //console.error(e)
+  }
+
+  // If you got here, something has gone wrong...
+  console.error("Error creating game DOM");
+
+  // Destroy any leftover game setup
+  gameInstance.container.first().html('');
 }
 
 Game.prototype.startGame = function() {
+  // focus text input:
   this.input.focus();
+  // store player position:
   this.player.position = this.gameData.places[this.gameData.start];
+  // show first location's intro text:
   this.showText(this.player.position.intro,false);
 }
 
