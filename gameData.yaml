@@ -17,6 +17,10 @@ places:
             test: [doorLocked]
             state: [false]
             else: "\"Yep,\" you say to yourself. \"Definitely Locked.\""
+    look:
+      default: "You sit at a COMPUTER TERMINAL. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH."
+      computer/terminal: "\"It's a UNIX System...I know this,\" you think to yourself. Although you're wrong. It's actually linux, but hey, close enough for Hollywood. The only text on screen says \"admin:ivaylogetov.com in ~ $\""
+      door: "Just your standard impenetrable solid steel security door. It's got some sort of strong electromagnetic lock on it. \"Fucking Magnets,\" you think to yourself, \"How do they work?\" Science. The answer is that they work because of science."
     actions:
       use:
         computer/terminal:

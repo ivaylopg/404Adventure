@@ -109,7 +109,12 @@ Game.prototype.doAction = function(parts) {
 
   // GO
   if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
-    this.goSomewhere(parts)
+    this.goSomewhere(parts);
+  }
+
+  // LOOK
+  else if (command === "look") {
+    this.lookAt(parts);
   }
 
   // Default
@@ -155,6 +160,90 @@ Game.prototype.goSomewhere = function(parts) {
   }
 }
 
+Game.prototype.lookAt = function(parts) {
+  var object = ""
+
+  // "look" by itself prints the default
+  if (parts.length === 1) {
+    this.showText(this.player.position.look.default);
+    return;
+  }
+
+  // treat "look around" same as "look"
+  else if (parts.length === 2 && parts[1] === "around") {
+    this.showText(this.player.position.look.default);
+    return;
+  }
+
+  // "look at" needs an object
+  else if (parts.length === 2 && parts[1] === "at") {
+    this.showText("Look at WHAT?");
+    return;
+  }
+
+  // "look XXXX" sets 'object' to XXXX
+  else if (parts.length >= 2 && parts[1] !== "at") {
+    object = parts[1]
+  }
+
+  // "look at XXXX" sets 'object' to XXXX
+  else if (parts.length > 2 && parts[1] === "at") {
+    object = parts[2]
+  }
+
+  // if you've gotten this far without getting an object to look at,
+  // something went wrong. Exit the function? (or maybe change this to print default look?)
+  if (object === "") {return;};
+
+  // create an array of the possible things to look at from the current room data
+  var keys = Object.keys(this.player.position.look);
+
+  // variable to store the correct object key
+  var key = ""
+
+  // loop through keys array
+  for (var i=0, l=keys.length; i<l; i++) {
+
+    // don't bother checking the 'default' key
+    if (keys[i] === "default") {continue;};
+
+    // keys are allowed to have mutiple matches, separated by slashes
+    // if this is one of those keys, we have to loop through the SUB-strings
+    if (keys[i].indexOf("/") != -1) {
+      //create array of sub-keys
+      var splitKeys = keys[i].split("/");
+
+      // nested loop, same as one level up (cue inception music....BOOOOOOM)
+      for (var j=0, k=splitKeys.length; j<k; j++) {
+        if (splitKeys[j] === object) {
+          // make sure to set 'key' variable to the *whole* key
+          key = keys[i]
+
+          // break out of nested loop
+          break
+        }
+      }
+
+      //if you found a match, break out of outer for loop
+      if (key !== "") {break};
+    }
+
+    // if it's not a complex key, just check for equivalence
+    else if (keys[i] === object) {
+      key = keys[i];
+
+      // break out of loop if you found a match
+      break;
+    }
+  }
+
+  if (key === "" || this.player.position.look[key] === undefined) {
+    this.showText("You don't see that here...are you sure you're not seeing things?")
+  } else {
+    this.showText(this.player.position.look[key]);
+  }
+}
+
 Game.prototype.arrive = function(destination) {
   if (this.gameData.places[destination] === undefined || this.gameData.places[destination] == null) {
     console.error("Destination does not exist!")
@@ -175,13 +264,23 @@ Game.prototype.showText = function(text,linebreak) {
   $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
 }
 
+Game.prototype.clear = function() {
+  this.input.text("");
+}
+
 Game.prototype.processInput = function() {
   //var newText = $("<div>").text($(".input").text()).html();
   var newText = this.input.text();
   if (newText !== "") {
-    this.input.text("");
+    this.input.text('');
     this.showText("> " + newText);
-    var parts = newText.toLowerCase().split(" ");
+    var parts = newText.toLowerCase().trim().split(" ");
+    // trim space from individual elements:
+    for (var i=0, l=parts.length; i<l; i++) {
+        parts[i] = parts[i].trim();
+    }
+    // clear empty or undefined elements:
+    parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
     this.doAction(parts);
   }
 }
