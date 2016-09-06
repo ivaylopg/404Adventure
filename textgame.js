@@ -92,10 +92,8 @@ Game.prototype.setup = function(container) {
 Game.prototype.startGame = function() {
   // focus text input:
   this.input.focus();
-  // store player position:
-  this.player.position = this.gameData.places[this.gameData.start];
-  // show first location's intro text:
-  this.showText(this.player.position.intro,false);
+  // Take player to first location
+  this.arrive(this.gameData.start);
 }
 
 Game.prototype.focus = function () {
@@ -140,17 +138,31 @@ Game.prototype.goSomewhere = function(parts) {
     // this.showText(direction);
     if (this.player.position.directions[direction] != undefined) {
       var destination = this.player.position.directions[direction];
-      if (destination.conditions !== undefined) {
-        // evaluate conditions
-        this.showText("has conditions");
+      if (destination.condition !== undefined) {
+        if (this.evaluateCondition(destination.condition)) {
+          this.arrive(destination.place)
+        } else {
+          this.showText(destination.condition.else);
+        }
       } else {
-        // go there
+        this.arrive(destination.place)
       }
     } else {
       this.showText("You can't go that way");
     }
   } else {
     console.error("'this.player.position' is undefined");
+  }
+}
+
+Game.prototype.arrive = function(destination) {
+  if (this.gameData.places[destination] === undefined || this.gameData.places[destination] == null) {
+    console.error("Destination does not exist!")
+  } else {
+    // store player position:
+    this.player.position = this.gameData.places[destination];
+    // show first location's intro text:
+    this.showText(this.player.position.intro,false);
   }
 }
 
@@ -172,4 +184,22 @@ Game.prototype.processInput = function() {
     var parts = newText.toLowerCase().split(" ");
     this.doAction(parts);
   }
+}
+
+Game.prototype.evaluateCondition = function(condition) {
+  if (condition === undefined || condition === null) {
+    return true;
+  }
+
+  var results = [];
+  for (var i=0, l=condition.test.length; i<l; i++) {
+    var thingToTest = condition.test[i];
+    var result = this.player.position.states[thingToTest] || this.gameData.states[thingToTest] || false;
+    results.push(result)
+  }
+
+  if(results.sort().join(',') === condition.state.sort().join(',')){
+    return true;
+  }
+  else return false;
 }

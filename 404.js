@@ -14,10 +14,10 @@ gameData = { help: 'Type something and hit enter, see what happens. Maybe you wa
         directions:
          { south:
             { place: 'data1',
-              conditions:
-               [ { condition: 'doorLocked',
-                   state: false,
-                   else: '"Yep," you say to yourself. "Definitely Locked."' } ] } },
+              condition:
+               { test: [ 'doorLocked' ],
+                 state: [ false ],
+                 else: '"Yep," you say to yourself. "Definitely Locked."' } } },
         actions:
          { use: { 'computer/terminal': { action: 'go', destination: 'computerPrompt' } },
            unlock: { door: { action: 'text', text: 'Come on now! That\'s too easy!' } } } } } }
