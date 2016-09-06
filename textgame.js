@@ -20,17 +20,6 @@
 
 var Game = function(gameData, gameContainer) {
   this.gameData = gameData;
-  this.possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
-
-  // abbreviations of corresponding index in directions array
-  this.abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
-
-  // store player state
-  this.player = {
-    score: 0,
-    inventory: [],
-    position: ""
-  }
 
   // make it happen
   this.setup(gameContainer);
@@ -42,8 +31,28 @@ Game.prototype.setup = function(container) {
   // so we store the reference to the class instance here for use later
   var gameInstance = this;
 
-  gameInstance.container = container || $("#theGame");
-  gameInstance.container.html('<span id="history"></span><br><span id="input" contenteditable="true"></span>');
+  gameInstance.possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
+
+  // abbreviations of corresponding index in directions array
+  gameInstance.abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
+
+  // object to store player state
+  gameInstance.player = {
+    score: 0,
+    inventory: [],
+    position: ""
+  }
+
+  // Create the input box and game history inside the element with the ID specified by the user.
+  // Defaults to "#theGame" if no element is provided or if it the ID cannot be found in the DOM.
+  gameInstance.container = $(container).length > 0 && $(container) || $("#theGame");
+
+  // Double-check that the container could be found. If not, throw error
+  if (!gameInstance.container.length) {
+    console.error("Error creating game DOM");
+    return;
+  }
+  gameInstance.container.first().html('<span id="history"></span><br><span id="input" contenteditable="true"></span>');
   gameInstance.input = $("#input");
   gameInstance.output = $("#history");
 
@@ -83,11 +92,15 @@ Game.prototype.doAction = function(parts) {
     return
   }
 
-  var command = parts[0].toLowerCase();
+  var command = parts[0];
 
+  // GO
   if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
     this.goSomewhere(parts)
-  } else {
+  }
+
+  // Default
+  else {
     this.showText("I don't know what that means");
   }
 }
@@ -103,8 +116,7 @@ Game.prototype.goSomewhere = function(parts) {
     direction = parts[0]
   }
 
-  direction = direction.toLowerCase();
-
+  // convert known abbreviations to full words
   if (this.abbrPossDirections.indexOf(direction) != -1) {
     direction = this.possibleDirections[this.abbrPossDirections.indexOf(direction)]
   }
@@ -142,7 +154,7 @@ Game.prototype.processInput = function() {
   if (newText !== "") {
     this.input.text("");
     this.showText("> " + newText);
-    var parts = newText.split(" ");
+    var parts = newText.toLowerCase().split(" ");
     this.doAction(parts);
   }
 }
