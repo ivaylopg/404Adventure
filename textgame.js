@@ -195,16 +195,29 @@ Game.prototype.lookAt = function(parts) {
   // something went wrong. Exit the function? (or maybe change this to print default look?)
   if (object === "") {return;};
 
-  // create an array of the possible things to look at from the current room data
-  var keys = Object.keys(this.player.position.look);
+  var key = this.matchKey(object, this.player.position.look)
+
+  if (key === "" || this.player.position.look[key] === undefined) {
+    this.showText("You don't see that here...are you sure you're not seeing things?")
+  } else {
+    this.showText(this.player.position.look[key]);
+  }
+}
+
+Game.prototype.matchKey = function(lookFor,inObject) {
+
+  // create an array of the possible keys to look at from the object
+  var keys = Object.keys(inObject);
 
   // variable to store the correct object key
-  var key = ""
+  var matchedKey = ""
 
   // loop through keys array
   for (var i=0, l=keys.length; i<l; i++) {
 
-    // don't bother checking the 'default' key
+    // don't bother checking the 'default' key, if it exists
+    // This should be caght by the action logic before we
+    // ever start looking for keys
     if (keys[i] === "default") {continue;};
 
     // keys are allowed to have mutiple matches, separated by slashes
@@ -215,9 +228,9 @@ Game.prototype.lookAt = function(parts) {
 
       // nested loop, same as one level up (cue inception music....BOOOOOOM)
       for (var j=0, k=splitKeys.length; j<k; j++) {
-        if (splitKeys[j] === object) {
+        if (splitKeys[j] === lookFor) {
           // make sure to set 'key' variable to the *whole* key
-          key = keys[i]
+          matchedKey = keys[i]
 
           // break out of nested loop
           break
@@ -225,23 +238,19 @@ Game.prototype.lookAt = function(parts) {
       }
 
       //if you found a match, break out of outer for loop
-      if (key !== "") {break};
+      if (matchedKey !== "") {break};
     }
 
     // if it's not a complex key, just check for equivalence
-    else if (keys[i] === object) {
-      key = keys[i];
+    else if (keys[i] === lookFor) {
+      matchedKey = keys[i];
 
       // break out of loop if you found a match
       break;
     }
   }
 
-  if (key === "" || this.player.position.look[key] === undefined) {
-    this.showText("You don't see that here...are you sure you're not seeing things?")
-  } else {
-    this.showText(this.player.position.look[key]);
-  }
+  return matchedKey;
 }
 
 Game.prototype.arrive = function(destination) {
