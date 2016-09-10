@@ -117,6 +117,13 @@ Game.prototype.doAction = function(parts) {
     this.lookAt(parts);
   }
 
+  // look for match inside this room's 'actions' object and assign result to var
+  else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "") {
+    parts[0] = command;
+    //this.showText(parts)
+    this.customAction(parts)
+  }
+
   // Default
   else {
     this.showText("I don't know what that means");
@@ -202,6 +209,9 @@ Game.prototype.lookAt = function(parts) {
   } else {
     this.showText(this.player.position.look[key]);
   }
+}
+
+Game.prototype.customAction = function(parts) {
 }
 
 Game.prototype.matchKey = function(lookFor,inObject) {
