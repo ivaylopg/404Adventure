@@ -288,6 +288,7 @@ Game.prototype.parseCustomAction = function(parts) {
 }
 
 Game.prototype.doCustomAction = function(object) {
+  if (object === undefined) {return}
 
   // Teleport - instantly take player to 'destination'
   if (object.action === "teleport") {
@@ -306,39 +307,35 @@ Game.prototype.doCustomAction = function(object) {
 
   // Toggle - toggle value of 'state'
   else if (object.action === "toggle") {
-    var newState = this.updateState(object.state,"toggle");
-
-    if (newState !== undefined) {
-
-      // is 'newState' is now true
-      var value;
-      if (newState) {
-        value = object.if;
-      }
-      // if 'newState' is now false
-      else {
-        value = object.else;
-      }
-
-      if (value !== undefined) {
-        if (typeof value === 'object' && value.action !== undefined) {
-          //this.showText(value.text);
-          this.doCustomAction(value)
-        } else {
-          this.showText(value);
-        }
-      }
-    }
+    this.updateState(object.state,"toggle");
   }
 
   // Set state to 'false'
-  else if (object.action === "disable") {
+  else if (object.action === "setFalse") {
     this.updateState(object.state,false)
   }
 
   // Set state to 'true'
-  else if (object.action === "enable") {
+  else if (object.action === "setTrue") {
     this.updateState(object.state,true)
+  }
+
+  // Check the status of a state
+  else if (object.action === "boolean") {
+    var state = this.checkState(object.test);
+
+    if (state !== undefined) {
+      var value;
+      if (state) {
+        value = object.if;
+      } else {
+        value = object.else;
+      }
+
+      if (value !== undefined) {
+        this.doCustomAction(value)
+      }
+    }
   }
 
   //////////
@@ -349,8 +346,24 @@ Game.prototype.doCustomAction = function(object) {
   }
 }
 
+Game.prototype.checkState = function(stateToCheck) {
+  if (stateToCheck === undefined) {return undefined}
+
+  var value = this.player.position.states[stateToCheck]
+  if (value === undefined) {
+    value = this.gameData.states[stateToCheck];
+  }
+  return value;
+}
+
 Game.prototype.updateState = function(stateToChange,newStatus) {
-  var value = this.player.position.states[stateToChange] || this.gameData.states[stateToChange];
+  if (stateToChange === undefined) {return undefined}
+
+  var value = this.player.position.states[stateToChange]
+  if (value === undefined) {
+    value = this.gameData.states[stateToChange];
+  }
+
   if (value === undefined) {
     console.error("Could not modify state - 'state' undefined")
     return undefined;
