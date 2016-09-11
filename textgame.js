@@ -107,8 +107,32 @@ Game.prototype.doAction = function(parts) {
 
   var command = parts[0];
 
+  // Global Commands
+
+  // About
+  if (command === "about" || command === "info") {
+    this.showText(gameData.about);
+  }
+
+  // Help
+  else if (command === "help") {
+    this.showText(gameData.help);
+  }
+
+  // Save
+  else if (command === "save") {
+    this.saveGame()
+  }
+
+  // Load
+  else if (command === "load") {
+    this.loadGame(parts);
+  }
+
+  // Required Place Commands
+
   // GO
-  if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
+  else if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
     this.goSomewhere(parts);
   }
 
@@ -116,6 +140,8 @@ Game.prototype.doAction = function(parts) {
   else if (command === "look") {
     this.lookAt(parts);
   }
+
+  // Custom Place Commands
 
   // look for match inside this room's 'actions' object and assign result to var
   else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "") {
@@ -212,6 +238,40 @@ Game.prototype.lookAt = function(parts) {
 }
 
 Game.prototype.customAction = function(parts) {
+  var customAction;
+  if (this.player.position.actions[parts[0]] === undefined) {
+    // There is no matching action
+    return;
+  } else {
+    customAction = this.player.position.actions[parts[0]]
+  }
+
+  // one-word actions should look for 'default' key
+
+  var key = parts[1] ? this.matchKey(parts[1], customAction) : ""
+  var result;
+
+  if (parts.length == 1) {
+    if (customAction["default"] === undefined) {
+      this.showText("What are you trying to " + parts[0] + "?");
+    } else {
+      result = customAction["default"]
+    }
+  } else if (key === "" || customAction[key] === undefined) {
+    this.showText("I don't think you can do that here...")
+  } else {
+    result = customAction[key]
+  }
+
+  if (result === undefined) {return}
+
+  if (result.action === "teleport") {
+    this.arrive(result.destination)
+  } else if (result.action === "type") {
+    this.processInput(result.command);
+  } else if (result.action === "text") {
+    this.showText(result.text);
+  }
 }
 
 Game.prototype.matchKey = function(lookFor,inObject) {
@@ -287,12 +347,17 @@ Game.prototype.clear = function() {
   this.input.text("");
 }
 
-Game.prototype.processInput = function() {
+Game.prototype.processInput = function(internalInput) {
   //var newText = $("<div>").text($(".input").text()).html();
-  var newText = this.input.text();
+
+  // the program could pass 'input' here internally
+  var newText = internalInput || this.input.text();
   if (newText !== "") {
-    this.input.text('');
-    this.showText("> " + newText);
+    // if the input came from text, clear the field
+    if (internalInput === undefined) {
+      this.input.text('');
+      this.showText("> " + newText);
+    }
     var parts = newText.toLowerCase().trim().split(" ");
     // trim space from individual elements:
     for (var i=0, l=parts.length; i<l; i++) {
@@ -320,4 +385,12 @@ Game.prototype.evaluateCondition = function(condition) {
     return true;
   }
   else return false;
+}
+
+Game.prototype.saveGame = function() {
+  this.showText("Will Save Game")
+}
+
+Game.prototype.loadGame = function(parts) {
+  this.showText("Will Load Game")
 }
