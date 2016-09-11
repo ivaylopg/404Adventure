@@ -27,9 +27,9 @@ gameData =
         actions:
          { use:
             { 'computer/terminal': { action: 'teleport', destination: 'computerPrompt' },
-              door: { action: 'type', text: 'go south' } },
+              door: { action: 'type', command: 'go south' } },
            unlock: { door: { action: 'text', text: 'Come on now! That\'s too easy!' } },
-           read: { note: { action: 'type', text: 'look note' } } } } } }
+           read: { note: { action: 'type', command: 'look note' } } } } } }
 
 /*
 * *help* - Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are.

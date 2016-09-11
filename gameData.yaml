@@ -4,7 +4,12 @@ start: "serverRoom"
 states:
   powerOn: true
   gameOver: false
+
+################
+# Places
 places:
+
+# SERVER ROOM
   serverRoom:
     intro: "You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn't here. It could not be found."
     hint: "Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought."
@@ -29,12 +34,15 @@ places:
           destination: "computerPrompt"
         door:
           action: "type"
-          text: "go south"
+          command: "go south"
       unlock:
         door:
           action: "text"
-          text: "Come on now! That's too easy!"
+          text: "Come on now! That's too easy! You're still stuck in this room."
       read:
         note:
           action: "type"
-          text: "look note"
+          command: "look note"
+
+
+
