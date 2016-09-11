@@ -64,7 +64,7 @@ places:
                   state: "switchBroken"
                   doMore:
                     action: "achievement"
-                    description: "You got something"
+                    description: "Power Broker"
                     points: 10
               else:
                 action: "setFalse"
