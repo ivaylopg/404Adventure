@@ -39,7 +39,8 @@ Game.prototype.setup = function(container) {
   // object to store player state
   gameInstance.player = {
     score: 0,
-    inventory: [],
+    inventory: ["a lantern", "some cheese", "a loaf of bread"],
+    achievements: [],
     position: ""
   }
 
@@ -119,6 +120,11 @@ Game.prototype.doAction = function(parts) {
     this.showText(gameData.help);
   }
 
+  // Show Inventory
+  else if (["inventory","i"].indexOf(command) != -1) {
+    this.listInventory();
+  }
+
   // Save
   else if (command === "save") {
     this.saveGame()
@@ -144,7 +150,7 @@ Game.prototype.doAction = function(parts) {
   // Custom Place Commands
 
   // look for match inside this room's 'actions' object and assign result to var
-  else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "") {
+  else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "" && command !== undefined) {
     parts[0] = command;
     //this.showText(parts)
     this.customAction(parts)
@@ -195,16 +201,15 @@ Game.prototype.goSomewhere = function(parts) {
 
 Game.prototype.lookAt = function(parts) {
   var object = ""
+  var key = ""
 
   // "look" by itself prints the default
   if (parts.length === 1) {
-    this.showText(this.player.position.look.default);
-    return;
+    key = "default";
   }
 
   // treat "look around" same as "look"
   else if (parts.length === 2 && parts[1] === "around") {
-    this.showText(this.player.position.look.default);
     return;
   }
 
@@ -224,16 +229,30 @@ Game.prototype.lookAt = function(parts) {
     object = parts[2]
   }
 
-  // if you've gotten this far without getting an object to look at,
-  // something went wrong. Exit the function? (or maybe change this to print default look?)
-  if (object === "") {return;};
+  else {
+    object = "default";
+  }
 
-  var key = this.matchKey(object, this.player.position.look)
+  if (key === undefined || key === "") {
+    key = this.matchKey(object, this.player.position.look);
+  }
 
-  if (key === "" || this.player.position.look[key] === undefined) {
+  if (key === "" || this.player.position.look[key] === undefined || key === undefined) {
     this.showText("You don't see that here...are you sure you're not seeing things?")
   } else {
-    this.showText(this.player.position.look[key]);
+    var value = this.player.position.look[key];
+    if (value instanceof Array) {
+      var outputText = this.outputFromArray(value);
+      if (outputText != "") {this.showText(outputText)}
+    } else if (typeof value === 'object' && value.condition !== undefined) {
+      if (this.evaluateCondition(value.condition)) {
+        this.showText(value.condition.if)
+      } else {
+        this.showText(value.condition.else)
+      }
+    } else {
+      this.showText(value);
+    }
   }
 }
 
@@ -281,6 +300,8 @@ Game.prototype.matchKey = function(lookFor,inObject) {
 
   // variable to store the correct object key
   var matchedKey = ""
+
+  if (lookFor === undefined || inObject === undefined) {return undefined}
 
   // loop through keys array
   for (var i=0, l=keys.length; i<l; i++) {
@@ -347,6 +368,25 @@ Game.prototype.clear = function() {
   this.input.text("");
 }
 
+Game.prototype.outputFromArray = function(array) {
+  if (array instanceof Array === false) {return};
+  var outputText = ""
+  for (var i=0, l=array.length; i<l; i++) {
+    var value = array[i];
+    if (typeof value === 'object' && value.condition !== undefined) {
+      if (this.evaluateCondition(value.condition)) {
+        outputText += value.condition.if;
+      } else {
+        outputText += value.condition.else
+      }
+    } else {
+      outputText += value;
+    }
+    outputText += " ";
+  }
+  return outputText;
+}
+
 Game.prototype.processInput = function(internalInput) {
   //var newText = $("<div>").text($(".input").text()).html();
 
@@ -385,6 +425,24 @@ Game.prototype.evaluateCondition = function(condition) {
     return true;
   }
   else return false;
+}
+
+Game.prototype.listInventory = function() {
+  if (this.player.inventory.length === 0) {
+    this.showText("You aren't carrying anything")
+  } else {
+    var inventory = "You are carrying "
+    for (var i=0, l=this.player.inventory.length; i<l; i++) {
+      inventory += this.player.inventory[i];
+      if (i === l-1) {inventory += "."}
+      else if (i === l-2) {
+        if (l===2) {inventory += " and "}
+        else {inventory += ", and "}
+      }
+      else {inventory += ", "}
+    }
+    this.showText(inventory);
+  }
 }
 
 Game.prototype.saveGame = function() {
