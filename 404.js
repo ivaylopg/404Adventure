@@ -35,7 +35,17 @@ gameData =
         actions:
          { use:
             { 'computer/terminal': { action: 'teleport', destination: 'computerPrompt' },
-              door: { action: 'type', command: 'go south' } },
+              door: { action: 'type', command: 'go south' },
+              switch:
+               { action: 'toggle',
+                 state: 'powerOn',
+                 if: 'The lights flicker and snap on. The room fills with activity as server fans begin to whirl. The TERMINAL begins to boot up.',
+                 else:
+                  { action: 'disable',
+                    state: 'doorLocked',
+                    doMore:
+                     { action: 'text',
+                       text: 'The lights suddenly cut out. The TERMINAL screen goes blank. The room goes silent as the whir of the server fans slowly dies down.' } } } },
            unlock:
             { door:
                { action: 'text',
