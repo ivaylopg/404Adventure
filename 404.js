@@ -11,7 +11,7 @@ gameData =
    { serverRoom:
       { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
         hint: 'Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought.',
-        states: { doorLocked: true },
+        states: { doorLocked: true, switchBroken: false },
         objects: [],
         directions:
          { south:
@@ -37,15 +37,33 @@ gameData =
             { 'computer/terminal': { action: 'teleport', destination: 'computerPrompt' },
               door: { action: 'type', command: 'go south' },
               switch:
-               { action: 'toggle',
-                 state: 'powerOn',
-                 if: 'The lights flicker and snap on. The room fills with activity as server fans begin to whirl. The TERMINAL begins to boot up.',
+               { action: 'boolean',
+                 test: 'switchBroken',
+                 if:
+                  { action: 'text',
+                    text: 'You look at the mangled switch. You long to use it just one more time. Sadly, you cannot.' },
                  else:
-                  { action: 'disable',
-                    state: 'doorLocked',
+                  { action: 'toggle',
+                    state: 'powerOn',
                     doMore:
-                     { action: 'text',
-                       text: 'The lights suddenly cut out. The TERMINAL screen goes blank. The room goes silent as the whir of the server fans slowly dies down.' } } } },
+                     { action: 'boolean',
+                       test: 'powerOn',
+                       if:
+                        { action: 'text',
+                          text: 'With a loud CRACK the switch breaks off in your hand. The lights flicker and snap on. The room fills with activity as server fans begin to whirl. The TERMINAL begins to boot up.',
+                          doMore:
+                           { action: 'setTrue',
+                             state: 'switchBroken',
+                             doMore:
+                              { action: 'achievement',
+                                description: 'You got something',
+                                points: 10 } } },
+                       else:
+                        { action: 'setFalse',
+                          state: 'doorLocked',
+                          doMore:
+                           { action: 'text',
+                             text: 'The lights suddenly cut out. The TERMINAL screen goes blank. The room goes silent as the whir of the server fans slowly dies down. The door releases from the magnet and cracks open ever so slightly.' } } } } } },
            unlock:
             { door:
                { action: 'text',
