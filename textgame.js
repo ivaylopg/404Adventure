@@ -53,7 +53,7 @@ Game.prototype.setup = function(container) {
     console.error("Error creating game DOM");
     return;
   }
-  gameInstance.container.first().html('<span id="history"></span><br><span id="input" contenteditable="true"></span>');
+  gameInstance.container.first().html('<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>');
   gameInstance.input = $("#input");
   gameInstance.output = $("#history");
 
@@ -338,12 +338,29 @@ Game.prototype.doCustomAction = function(object) {
     }
   }
 
+  // Update Achievement
+  else if (object.action === "achievement") {
+    if (object.description !== undefined) {
+      this.showText('Achievement unlocked: ' + object.description,true,"blue");
+    }
+
+    if (object.points !== undefined) {
+      this.player.score += object.points;
+      this.showScore();
+    }
+
+  }
+
   //////////
 
   // chain actions together
   if (object.doMore !== undefined) {
     this.doCustomAction(object.doMore);
   }
+}
+
+Game.prototype.showScore = function() {
+  this.showText('Score: ' + this.player.score,true,"red");
 }
 
 Game.prototype.checkState = function(stateToCheck) {
@@ -379,12 +396,12 @@ Game.prototype.updateState = function(stateToChange,newStatus) {
   }
 
   if (this.player.position.states[stateToChange] !== undefined) {
-    console.log("toggle room state");
+    // console.log("toggle room state");
     newState = !this.player.position.states[stateToChange];
     this.player.position.states[stateToChange] = value;
     return this.player.position.states[stateToChange];
   } else if (this.gameData.states[stateToChange] !== undefined) {
-    console.log("toggle global state")
+    // console.log("toggle global state")
     newState = !this.gameData.states[stateToChange];
     this.gameData.states[stateToChange] = value;
     return this.gameData.states[stateToChange];
@@ -456,12 +473,21 @@ Game.prototype.arrive = function(destination) {
   }
 }
 
-Game.prototype.showText = function(text,linebreak) {
+Game.prototype.showText = function(text,linebreak,style) {
   if (linebreak === undefined || linebreak === true) {
-    this.output.append($("<br>")).append(document.createTextNode(text));
+    this.output.append($("<br>"));
+  }
+
+  if (style !== undefined) {
+    var span = document.createElement("span");
+    //span.attr("class",style);
+    span.className = style;
+    span.appendChild(document.createTextNode(text));
+    this.output.append(span)
   } else {
     this.output.append(document.createTextNode(text));
   }
+
   $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
 }
 
