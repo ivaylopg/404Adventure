@@ -153,7 +153,7 @@ Game.prototype.doAction = function(parts) {
   else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "" && command !== undefined) {
     parts[0] = command;
     //this.showText(parts)
-    this.customAction(parts)
+    this.parseCustomAction(parts)
   }
 
   // Default
@@ -256,7 +256,7 @@ Game.prototype.lookAt = function(parts) {
   }
 }
 
-Game.prototype.customAction = function(parts) {
+Game.prototype.parseCustomAction = function(parts) {
   var customAction;
   if (this.player.position.actions[parts[0]] === undefined) {
     // There is no matching action
@@ -282,15 +282,103 @@ Game.prototype.customAction = function(parts) {
     result = customAction[key]
   }
 
-  if (result === undefined) {return}
+  if (result === undefined) {return};
+  this.doCustomAction(result);
 
-  if (result.action === "teleport") {
-    this.arrive(result.destination)
-  } else if (result.action === "type") {
-    this.processInput(result.command);
-  } else if (result.action === "text") {
-    this.showText(result.text);
+}
+
+Game.prototype.doCustomAction = function(object) {
+
+  // Teleport - instantly take player to 'destination'
+  if (object.action === "teleport") {
+    this.arrive(object.destination)
   }
+
+  // Type - act as if player has typed 'command' into game
+  else if (object.action === "type") {
+    this.processInput(object.command);
+  }
+
+  // Text - display 'text'
+  else if (object.action === "text") {
+    this.showText(object.text);
+  }
+
+  // Toggle - toggle value of 'state'
+  else if (object.action === "toggle") {
+    var newState = this.updateState(object.state,"toggle");
+
+    if (newState !== undefined) {
+
+      // is 'newState' is now true
+      var value;
+      if (newState) {
+        value = object.if;
+      }
+      // if 'newState' is now false
+      else {
+        value = object.else;
+      }
+
+      if (value !== undefined) {
+        if (typeof value === 'object' && value.action !== undefined) {
+          //this.showText(value.text);
+          this.doCustomAction(value)
+        } else {
+          this.showText(value);
+        }
+      }
+    }
+  }
+
+  // Set state to 'false'
+  else if (object.action === "disable") {
+    this.updateState(object.state,false)
+  }
+
+  // Set state to 'true'
+  else if (object.action === "enable") {
+    this.updateState(object.state,true)
+  }
+
+  //////////
+
+  // chain actions together
+  if (object.doMore !== undefined) {
+    this.doCustomAction(object.doMore);
+  }
+}
+
+Game.prototype.updateState = function(stateToChange,newStatus) {
+  var value = this.player.position.states[stateToChange] || this.gameData.states[stateToChange];
+  if (value === undefined) {
+    console.error("Could not modify state - 'state' undefined")
+    return undefined;
+  }
+
+  if (newStatus === "toggle") {
+    value = !value
+  } else if (newStatus === false || newStatus === true) {
+    value = newStatus;
+  } else {
+    console.error("Could not modify state - 'newStatus' unclear")
+    return undefined;
+  }
+
+  if (this.player.position.states[stateToChange] !== undefined) {
+    console.log("toggle room state");
+    newState = !this.player.position.states[stateToChange];
+    this.player.position.states[stateToChange] = value;
+    return this.player.position.states[stateToChange];
+  } else if (this.gameData.states[stateToChange] !== undefined) {
+    console.log("toggle global state")
+    newState = !this.gameData.states[stateToChange];
+    this.gameData.states[stateToChange] = value;
+    return this.gameData.states[stateToChange];
+  }
+
+  console.error("Could not modify state")
+  return undefined;
 }
 
 Game.prototype.matchKey = function(lookFor,inObject) {
