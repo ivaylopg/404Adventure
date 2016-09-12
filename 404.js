@@ -71,4 +71,7 @@ gameData =
                { action: 'text',
                  text: 'Come on now! That\'s too easy! You\'re still stuck in this room.' } },
            read: { note: { action: 'type', command: 'look note' } },
-           exit: { default: 'Yeah...that\'s kind of the point of this whole puzzle. But you\'re going to have to be more clever than that!' } } } } }
+           exit:
+            { default:
+               { action: 'text',
+                 text: 'Yeah...that\'s kind of the point of this whole puzzle. But you\'re going to have to be more clever than that!' } } } } } }

@@ -85,7 +85,9 @@ places:
           action: "type"
           command: "look note"
       exit:
-        default: "Yeah...that's kind of the point of this whole puzzle. But you're going to have to be more clever than that!"
+        default:
+          action: "text"
+          text: "Yeah...that's kind of the point of this whole puzzle. But you're going to have to be more clever than that!"
 
 
 
