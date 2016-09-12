@@ -39,7 +39,7 @@ Game.prototype.setup = function(container) {
   // object to store player state
   gameInstance.player = {
     score: 0,
-    inventory: ["a lantern", "some cheese", "a loaf of bread"],
+    inventory: [],
     achievements: [],
     position: ""
   }
@@ -613,29 +613,56 @@ Game.prototype.takeObject = function(parts) {
   if (parts.length === 1) {
     this.showText("What do you want to take?")
   } else {
-    var object = "";
-    var index = -1;
-    for (var i=0, l=parts.length; i<l; i++) {
-      parts[i];
-      for (var j=0, k=this.player.position.objects.length; j<k; j++) {
-        if (["a","the","some"].indexOf(parts[i]) !== -1) {continue};
+    var result = this.matchWholeWord(parts,this.player.position.objects);
 
-        //if (this.player.position.objects[j].indexOf(parts[i]) !== -1) {
-        if (new RegExp("\\b" + parts[i] + "\\b").test(this.player.position.objects[j])) {
-          object = this.player.position.objects[j];
-          index = j;
-          break;
-        }
-      }
-      if (object !== "") {break};
-    }
-    if (object !== "" && index !== -1) {
-      this.player.inventory.push(object);
-      this.player.position.objects.splice(index, 1);
-      this.showText("You picked up " + object);
+    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
+      this.player.inventory.push(result.object);
+      this.player.position.objects.splice(result.index, 1);
+      this.showText("You picked up " + result.object);
     } else {
       this.showText("You don't see that here...are you sure you're not seeing things?");
     }
+  }
+}
+
+Game.prototype.dropObject = function(parts) {
+  if (parts.length === 1) {
+    this.showText("What do you want to drop?")
+  } else {
+    var result = this.matchWholeWord(parts,this.player.inventory);
+
+    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
+      this.player.position.objects.push(result.object);
+      this.player.inventory.splice(result.index, 1);
+      this.showText("You dropped " + result.object);
+    } else {
+      this.showText("You're not carrying that.");
+    }
+  }
+}
+
+Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
+  var object = "";
+  var index = -1;
+  if (needleArray.length <= 1) {return undefined};
+  for (var i=1, l=needleArray.length; i<l; i++) {
+    needleArray[i];
+    for (var j=0, k=haystackArray.length; j<k; j++) {
+      if (["a","the","some"].indexOf(needleArray[i]) !== -1) {continue};
+
+      //if (this.player.position.objects[j].indexOf(needleArray[i]) !== -1) {
+      if (new RegExp("\\b" + needleArray[i] + "\\b").test(haystackArray[j])) {
+        object = haystackArray[j];
+        index = j;
+        break;
+      }
+    }
+    if (object !== "") {break};
+  }
+  if (object !== "" && index !== -1) {
+    return {object: object, index: index};
+  } else {
+    return undefined;
   }
 }
 
