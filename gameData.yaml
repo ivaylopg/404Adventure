@@ -16,7 +16,7 @@ places:
     states:
       doorLocked: true
       switchBroken: false
-    objects: ["keycard"]
+    objects: ["a keycard"]
     directions:
       south:
           place: data1

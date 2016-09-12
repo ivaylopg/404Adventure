@@ -12,7 +12,7 @@ gameData =
       { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
         hint: 'Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought.',
         states: { doorLocked: true, switchBroken: false },
-        objects: [ 'keycard' ],
+        objects: [ 'a keycard' ],
         directions:
          { south:
             { place: 'data1',
