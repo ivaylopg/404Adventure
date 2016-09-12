@@ -618,7 +618,10 @@ Game.prototype.takeObject = function(parts) {
     for (var i=0, l=parts.length; i<l; i++) {
       parts[i];
       for (var j=0, k=this.player.position.objects.length; j<k; j++) {
-        if (this.player.position.objects[j].indexOf(parts[i]) !== -1) {
+        if (["a","the","some"].indexOf(parts[i]) !== -1) {continue};
+
+        //if (this.player.position.objects[j].indexOf(parts[i]) !== -1) {
+        if (new RegExp("\\b" + parts[i] + "\\b").test(this.player.position.objects[j])) {
           object = this.player.position.objects[j];
           index = j;
           break;
