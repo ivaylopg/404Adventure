@@ -12,7 +12,7 @@ gameData =
       { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
         hint: 'Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought.',
         states: { doorLocked: true, switchBroken: false },
-        objects: [],
+        objects: [ 'keycard' ],
         directions:
          { south:
             { place: 'data1',
@@ -21,7 +21,9 @@ gameData =
                  state: [ false ],
                  else: '"Yep," you say to yourself. "Definitely Locked." You\'re still stuck in this room.' } } },
         look:
-         { default: 'You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH.',
+         { default:
+            [ 'You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH.',
+              { findObject: { object: 'keycard', if: 'There is a KEYCARD here.' } } ],
            'computer/terminal': '"It\'s a UNIX System...I know this," you think to yourself. Although you\'re wrong. It\'s actually linux, but hey, close enough for Hollywood. The only text on screen says "admin:ivaylogetov.com in ~ $"',
            door: 'Just your standard impenetrable solid steel security door. It\'s got some sort of strong electromagnetic lock on it. "Fucking Magnets," you think to yourself, "How do they work?" Science. The answer is that they work because of science.',
            note: 'The note says: \'Jim - This data situation is getting crazy. Since we switched over to the experimental quantum servers, we\'ve had FOUR people get sucked in here through the superposition instability. THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you, this is NOT SAFE. I can no longer be a part of this - I QUIT!!!. I\'ve taken some of the most problematic sites offline, so hopefully that keeps things quiet until you find the next poor schmuck to replace me. You\'ll have to get someone over at the reduntant farm to manually pull them off of the nightly backup. -Dolph\'',
@@ -56,7 +58,7 @@ gameData =
                              state: 'switchBroken',
                              doMore:
                               { action: 'achievement',
-                                description: 'You got something',
+                                description: 'Power Broker',
                                 points: 10 } } },
                        else:
                         { action: 'setFalse',
