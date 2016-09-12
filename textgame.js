@@ -108,34 +108,44 @@ Game.prototype.doAction = function(parts) {
 
   var command = parts[0];
 
-  // Global Commands
+  // Global Commands /////////////////////////
 
-  // About
+  // ABOUT
   if (command === "about" || command === "info") {
     this.showText(gameData.about);
   }
 
-  // Help
+  // HELP
   else if (command === "help") {
     this.showText(gameData.help);
   }
 
-  // Show Inventory
+  // SHOW SCORE
+  else if (command === "score") {
+    this.showScore();
+  }
+
+  // SHOW INVENTORY
   else if (["inventory","i"].indexOf(command) != -1) {
     this.listInventory();
   }
 
-  // Save
+  // SAVE
   else if (command === "save") {
     this.saveGame()
   }
 
-  // Load
+  // LOAD
   else if (command === "load") {
     this.loadGame(parts);
   }
 
-  // Required Place Commands
+  // DROP
+  else if (command === "drop") {
+    this.dropObject(parts)
+  }
+
+  // Place-Specific Commands //////////////////
 
   // GO
   else if (command === "go" || this.possibleDirections.indexOf(command) != -1  || this.abbrPossDirections.indexOf(command) != -1) {
@@ -145,6 +155,16 @@ Game.prototype.doAction = function(parts) {
   // LOOK
   else if (command === "look") {
     this.lookAt(parts);
+  }
+
+  // HINT
+  else if (command === "hint") {
+    this.showText(this.player.position.hint);
+  }
+
+  // TAKE
+  else if (command === "take") {
+    this.takeObject(parts)
   }
 
   // Custom Place Commands
@@ -241,17 +261,16 @@ Game.prototype.lookAt = function(parts) {
     this.showText("You don't see that here...are you sure you're not seeing things?")
   } else {
     var value = this.player.position.look[key];
+
+    if (value === undefined && key === "default") {
+      value = this.player.position.intro;
+    }
+
     if (value instanceof Array) {
       var outputText = this.outputFromArray(value);
       if (outputText != "") {this.showText(outputText)}
-    } else if (typeof value === 'object' && value.condition !== undefined) {
-      if (this.evaluateCondition(value.condition)) {
-        this.showText(value.condition.if)
-      } else {
-        this.showText(value.condition.else)
-      }
     } else {
-      this.showText(value);
+      this.showText(this.parseLookAtObject(value));
     }
   }
 }
@@ -474,6 +493,8 @@ Game.prototype.arrive = function(destination) {
 }
 
 Game.prototype.showText = function(text,linebreak,style) {
+  if (text === undefined) {return};
+
   if (linebreak === undefined || linebreak === true) {
     this.output.append($("<br>"));
   }
@@ -499,18 +520,31 @@ Game.prototype.outputFromArray = function(array) {
   if (array instanceof Array === false) {return};
   var outputText = ""
   for (var i=0, l=array.length; i<l; i++) {
-    var value = array[i];
-    if (typeof value === 'object' && value.condition !== undefined) {
-      if (this.evaluateCondition(value.condition)) {
-        outputText += value.condition.if;
-      } else {
-        outputText += value.condition.else
-      }
-    } else {
-      outputText += value;
-    }
-    outputText += " ";
+    outputText += this.parseLookAtObject(array[i])
   }
+  return outputText;
+}
+
+Game.prototype.parseLookAtObject = function(inObject) {
+  var outputText = ""
+  var value = inObject;
+  if (typeof value === 'object' && value.condition !== undefined) {
+    if (this.evaluateCondition(value.condition)) {
+      outputText += value.condition.if || "";
+    } else {
+      outputText += value.condition.else || ""
+    }
+  } else if (typeof value === 'object' && value.findObject !== undefined) {
+    if (this.findObject(value.findObject.object)) {
+      outputText = value.findObject.if || "";
+    } else {
+      outputText = value.findObject.else || "";
+    }
+  } else {
+    outputText += value;
+  }
+
+  outputText += " ";
   return outputText;
 }
 
@@ -534,6 +568,10 @@ Game.prototype.processInput = function(internalInput) {
     parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
     this.doAction(parts);
   }
+}
+
+Game.prototype.findObject = function(object) {
+  return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
 }
 
 Game.prototype.evaluateCondition = function(condition) {
