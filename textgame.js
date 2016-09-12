@@ -277,6 +277,12 @@ Game.prototype.lookAt = function(parts) {
     } else {
       this.showText(this.parseLookAtObject(value));
     }
+
+    if (key === "default") {
+      for (var i=0, l=this.player.position.objects.length; i<l; i++) {
+        this.showText("There is " + this.player.position.objects[i].toUpperCase() + " here.",false);
+      }
+    }
   }
 }
 
