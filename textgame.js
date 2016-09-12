@@ -576,7 +576,13 @@ Game.prototype.processInput = function(internalInput) {
 }
 
 Game.prototype.findObject = function(object) {
-  return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
+  for (var i=0, l=this.player.position.objects.length; i<l; i++) {
+    if (this.player.position.objects[i].indexOf(object) !== -1) {
+      return true;
+    }
+  }
+  return false;
+  //return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
 }
 
 Game.prototype.evaluateCondition = function(condition) {
@@ -597,9 +603,36 @@ Game.prototype.evaluateCondition = function(condition) {
   else return false;
 }
 
+Game.prototype.takeObject = function(parts) {
+  if (parts.length === 1) {
+    this.showText("What do you want to take?")
+  } else {
+    var object = "";
+    var index = -1;
+    for (var i=0, l=parts.length; i<l; i++) {
+      parts[i];
+      for (var j=0, k=this.player.position.objects.length; j<k; j++) {
+        if (this.player.position.objects[j].indexOf(parts[i]) !== -1) {
+          object = this.player.position.objects[j];
+          index = j;
+          break;
+        }
+      }
+      if (object !== "") {break};
+    }
+    if (object !== "" && index !== -1) {
+      this.player.inventory.push(object);
+      this.player.position.objects.splice(index, 1);
+      this.showText("You picked up " + object);
+    } else {
+      this.showText("You don't see that here...are you sure you're not seeing things?");
+    }
+  }
+}
+
 Game.prototype.listInventory = function() {
   if (this.player.inventory.length === 0) {
-    this.showText("You aren't carrying anything")
+    this.showText("You aren't carrying anything.")
   } else {
     var inventory = "You are carrying "
     for (var i=0, l=this.player.inventory.length; i<l; i++) {
