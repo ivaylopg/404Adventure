@@ -65,9 +65,10 @@ gameData =
                           state: 'doorLocked',
                           doMore:
                            { action: 'text',
-                             text: 'The lights suddenly cut out. The TERMINAL screen goes blank. The room goes silent as the whir of the server fans slowly dies down. The door releases from the magnet and cracks open ever so slightly.' } } } } } },
+                             text: 'The lights suddenly cut out. The TERMINAL screen goes blank. The room goes silent as the whir of the server fans slowly dies down. The door releases from the magnet and slowly swings open under its own weight.' } } } } } },
            unlock:
             { door:
                { action: 'text',
                  text: 'Come on now! That\'s too easy! You\'re still stuck in this room.' } },
-           read: { note: { action: 'type', command: 'look note' } } } } } }
+           read: { note: { action: 'type', command: 'look note' } },
+           exit: { default: 'Yeah...that\'s kind of the point of this whole puzzle. But you\'re going to have to be more clever than that!' } } } } }

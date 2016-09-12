@@ -68,6 +68,11 @@ Game.prototype.setup = function(container) {
         gameInstance.processInput();
       }
     });
+    document.addEventListener('keydown', function(e) {
+      if (e.which >= 37 && e.which <= 40) {
+        e.preventDefault();
+      }
+    });
 
     // add a click listener to the game DIV to focus text input
     gameInstance.container[0].addEventListener('click', function() {
