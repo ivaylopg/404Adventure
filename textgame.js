@@ -18,6 +18,9 @@
 *
 */
 
+/////////////////////////
+// Setup
+
 var Game = function(gameData, gameContainer) {
   this.gameData = gameData;
 
@@ -102,8 +105,30 @@ Game.prototype.startGame = function() {
   this.arrive(this.gameData.start);
 }
 
-Game.prototype.focus = function () {
-  this.input.focus();
+
+/////////////////////////
+// Game Logic
+
+Game.prototype.processInput = function(internalInput) {
+  //var newText = $("<div>").text($(".input").text()).html();
+
+  // the program could pass 'input' here internally
+  var newText = internalInput || this.input.text();
+  if (newText !== "") {
+    // if the input came from text, clear the field
+    if (internalInput === undefined) {
+      this.input.text('');
+      this.showText("> " + newText);
+    }
+    var parts = newText.toLowerCase().trim().split(" ");
+    // trim space from individual elements:
+    for (var i=0, l=parts.length; i<l; i++) {
+        parts[i] = parts[i].trim();
+    }
+    // clear empty or undefined elements:
+    parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
+    this.doAction(parts);
+  }
 }
 
 Game.prototype.doAction = function(parts) {
@@ -224,6 +249,17 @@ Game.prototype.goSomewhere = function(parts) {
   }
 }
 
+Game.prototype.arrive = function(destination) {
+  if (this.gameData.places[destination] === undefined || this.gameData.places[destination] == null) {
+    console.error("Destination does not exist!")
+  } else {
+    // store player position:
+    this.player.position = this.gameData.places[destination];
+    // show first location's intro text:
+    this.showText(this.player.position.intro,false);
+  }
+}
+
 Game.prototype.lookAt = function(parts) {
   var object = ""
   var key = ""
@@ -286,6 +322,29 @@ Game.prototype.lookAt = function(parts) {
   }
 }
 
+Game.prototype.parseLookAtObject = function(inObject) {
+  var outputText = ""
+  var value = inObject;
+  if (typeof value === 'object' && value.condition !== undefined) {
+    if (this.evaluateCondition(value.condition)) {
+      outputText += value.condition.if || "";
+    } else {
+      outputText += value.condition.else || ""
+    }
+  } else if (typeof value === 'object' && value.findObject !== undefined) {
+    if (this.findObject(value.findObject.object)) {
+      outputText = value.findObject.if || "";
+    } else {
+      outputText = value.findObject.else || "";
+    }
+  } else {
+    outputText += value;
+  }
+
+  outputText += " ";
+  return outputText;
+}
+
 Game.prototype.parseCustomAction = function(parts) {
   var customAction;
   if (this.player.position.actions[parts[0]] === undefined) {
@@ -314,7 +373,6 @@ Game.prototype.parseCustomAction = function(parts) {
 
   if (result === undefined) {return};
   this.doCustomAction(result);
-
 }
 
 Game.prototype.doCustomAction = function(object) {
@@ -389,8 +447,62 @@ Game.prototype.doCustomAction = function(object) {
   }
 }
 
-Game.prototype.showScore = function() {
-  this.showText('Score: ' + this.player.score,true,"red");
+Game.prototype.findObject = function(object) {
+  for (var i=0, l=this.player.position.objects.length; i<l; i++) {
+    if (this.player.position.objects[i].indexOf(object) !== -1) {
+      return true;
+    }
+  }
+  return false;
+  //return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
+}
+
+Game.prototype.takeObject = function(parts) {
+  if (parts.length === 1) {
+    this.showText("What do you want to take?")
+  } else {
+    var result = this.matchWholeWord(parts,this.player.position.objects);
+
+    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
+      this.player.inventory.push(result.object);
+      this.player.position.objects.splice(result.index, 1);
+      this.showText("You picked up " + result.object);
+    } else {
+      this.showText("You don't see that here...are you sure you're not seeing things?");
+    }
+  }
+}
+
+Game.prototype.dropObject = function(parts) {
+  if (parts.length === 1) {
+    this.showText("What do you want to drop?")
+  } else {
+    var result = this.matchWholeWord(parts,this.player.inventory);
+
+    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
+      this.player.position.objects.push(result.object);
+      this.player.inventory.splice(result.index, 1);
+      this.showText("You dropped " + result.object);
+    } else {
+      this.showText("You're not carrying that.");
+    }
+  }
+}
+
+Game.prototype.saveGame = function() {
+  this.showText("Will Save Game")
+}
+
+Game.prototype.loadGame = function(parts) {
+  this.showText("Will Load Game")
+}
+
+
+/////////////////////////
+// More General Utils:
+
+Game.prototype.focus = function () {
+  this.input.focus();
 }
 
 Game.prototype.checkState = function(stateToCheck) {
@@ -492,105 +604,6 @@ Game.prototype.matchKey = function(lookFor,inObject) {
   return matchedKey;
 }
 
-Game.prototype.arrive = function(destination) {
-  if (this.gameData.places[destination] === undefined || this.gameData.places[destination] == null) {
-    console.error("Destination does not exist!")
-  } else {
-    // store player position:
-    this.player.position = this.gameData.places[destination];
-    // show first location's intro text:
-    this.showText(this.player.position.intro,false);
-  }
-}
-
-Game.prototype.showText = function(text,linebreak,style) {
-  if (text === undefined) {return};
-
-  if (linebreak === undefined || linebreak === true) {
-    this.output.append($("<br>"));
-  }
-
-  if (style !== undefined) {
-    var span = document.createElement("span");
-    //span.attr("class",style);
-    span.className = style;
-    span.appendChild(document.createTextNode(text));
-    this.output.append(span)
-  } else {
-    this.output.append(document.createTextNode(text));
-  }
-
-  $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
-}
-
-Game.prototype.clear = function() {
-  this.input.text("");
-}
-
-Game.prototype.outputFromArray = function(array) {
-  if (array instanceof Array === false) {return};
-  var outputText = ""
-  for (var i=0, l=array.length; i<l; i++) {
-    outputText += this.parseLookAtObject(array[i])
-  }
-  return outputText;
-}
-
-Game.prototype.parseLookAtObject = function(inObject) {
-  var outputText = ""
-  var value = inObject;
-  if (typeof value === 'object' && value.condition !== undefined) {
-    if (this.evaluateCondition(value.condition)) {
-      outputText += value.condition.if || "";
-    } else {
-      outputText += value.condition.else || ""
-    }
-  } else if (typeof value === 'object' && value.findObject !== undefined) {
-    if (this.findObject(value.findObject.object)) {
-      outputText = value.findObject.if || "";
-    } else {
-      outputText = value.findObject.else || "";
-    }
-  } else {
-    outputText += value;
-  }
-
-  outputText += " ";
-  return outputText;
-}
-
-Game.prototype.processInput = function(internalInput) {
-  //var newText = $("<div>").text($(".input").text()).html();
-
-  // the program could pass 'input' here internally
-  var newText = internalInput || this.input.text();
-  if (newText !== "") {
-    // if the input came from text, clear the field
-    if (internalInput === undefined) {
-      this.input.text('');
-      this.showText("> " + newText);
-    }
-    var parts = newText.toLowerCase().trim().split(" ");
-    // trim space from individual elements:
-    for (var i=0, l=parts.length; i<l; i++) {
-        parts[i] = parts[i].trim();
-    }
-    // clear empty or undefined elements:
-    parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
-    this.doAction(parts);
-  }
-}
-
-Game.prototype.findObject = function(object) {
-  for (var i=0, l=this.player.position.objects.length; i<l; i++) {
-    if (this.player.position.objects[i].indexOf(object) !== -1) {
-      return true;
-    }
-  }
-  return false;
-  //return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
-}
-
 Game.prototype.evaluateCondition = function(condition) {
   if (condition === undefined || condition === null) {
     return true;
@@ -609,36 +622,13 @@ Game.prototype.evaluateCondition = function(condition) {
   else return false;
 }
 
-Game.prototype.takeObject = function(parts) {
-  if (parts.length === 1) {
-    this.showText("What do you want to take?")
-  } else {
-    var result = this.matchWholeWord(parts,this.player.position.objects);
-
-    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
-      this.player.inventory.push(result.object);
-      this.player.position.objects.splice(result.index, 1);
-      this.showText("You picked up " + result.object);
-    } else {
-      this.showText("You don't see that here...are you sure you're not seeing things?");
-    }
+Game.prototype.outputFromArray = function(array) {
+  if (array instanceof Array === false) {return};
+  var outputText = ""
+  for (var i=0, l=array.length; i<l; i++) {
+    outputText += this.parseLookAtObject(array[i])
   }
-}
-
-Game.prototype.dropObject = function(parts) {
-  if (parts.length === 1) {
-    this.showText("What do you want to drop?")
-  } else {
-    var result = this.matchWholeWord(parts,this.player.inventory);
-
-    if (result !== undefined && result.object !== undefined && result.index !== undefined) {
-      this.player.position.objects.push(result.object);
-      this.player.inventory.splice(result.index, 1);
-      this.showText("You dropped " + result.object);
-    } else {
-      this.showText("You're not carrying that.");
-    }
-  }
+  return outputText;
 }
 
 Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
@@ -666,6 +656,38 @@ Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
   }
 }
 
+
+/////////////////////////
+// Manage Output
+
+Game.prototype.showText = function(text,linebreak,style) {
+  if (text === undefined) {return};
+
+  if (linebreak === undefined || linebreak === true) {
+    this.output.append($("<br>"));
+  }
+
+  if (style !== undefined) {
+    var span = document.createElement("span");
+    //span.attr("class",style);
+    span.className = style;
+    span.appendChild(document.createTextNode(text));
+    this.output.append(span)
+  } else {
+    this.output.append(document.createTextNode(text));
+  }
+
+  $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
+}
+
+Game.prototype.clear = function() {
+  this.input.text("");
+}
+
+Game.prototype.showScore = function() {
+  this.showText('Score: ' + this.player.score,true,"red");
+}
+
 Game.prototype.listInventory = function() {
   if (this.player.inventory.length === 0) {
     this.showText("You aren't carrying anything.")
@@ -684,10 +706,4 @@ Game.prototype.listInventory = function() {
   }
 }
 
-Game.prototype.saveGame = function() {
-  this.showText("Will Save Game")
-}
-
-Game.prototype.loadGame = function(parts) {
-  this.showText("Will Load Game")
-}
+///////
