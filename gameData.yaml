@@ -17,6 +17,16 @@ places:
       doorLocked: true
       switchBroken: false
     objects: ["a keycard"]
+    specialTake:
+      - object: "keycard"
+        action: "score"
+        text: "bar"
+        points: 10
+    specialDrop:
+      - object: "keycard"
+        action: "score"
+        points: 10
+        text: "foo"
     directions:
       south:
           place: data1

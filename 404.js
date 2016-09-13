@@ -13,6 +13,8 @@ gameData =
         hint: 'Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought.',
         states: { doorLocked: true, switchBroken: false },
         objects: [ 'a keycard' ],
+        specialTake: [ { object: 'keycard', action: 'score', text: 'bar', points: 10 } ],
+        specialDrop: [ { object: 'keycard', action: 'score', points: 10, text: 'foo' } ],
         directions:
          { south:
             { place: 'data1',
