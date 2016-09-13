@@ -330,8 +330,8 @@ Game.prototype.lookAt = function(parts) {
     }
 
     if (key === "default") {
-      for (var i=0, l=this.player.position.objects.length; i<l; i++) {
-        this.showText("There is " + this.player.position.objects[i].toUpperCase() + " here.",false);
+      for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
+        this.showText("There is " + this.player.objectStates[this.player.positionString].objects[i].toUpperCase() + " here.",false);
       }
     }
   }
@@ -475,8 +475,8 @@ Game.prototype.doCustomAction = function(object) {
 }
 
 Game.prototype.findObject = function(object) {
-  for (var i=0, l=this.player.position.objects.length; i<l; i++) {
-    if (this.player.position.objects[i].indexOf(object) !== -1) {
+  for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
+    if (this.player.objectStates[this.player.positionString].objects[i].indexOf(object) !== -1) {
       return true;
     }
   }
@@ -576,7 +576,8 @@ Game.prototype.focus = function () {
 Game.prototype.checkState = function(stateToCheck) {
   if (stateToCheck === undefined) {return undefined}
 
-  var value = this.player.position.states[stateToCheck]
+  //var value = this.player.position.states[stateToCheck]
+  var value = this.player.roomStates[this.player.positionString][stateToCheck]
   if (value === undefined) {
     value = this.gameData.states[stateToCheck];
   }
@@ -586,7 +587,7 @@ Game.prototype.checkState = function(stateToCheck) {
 Game.prototype.updateState = function(stateToChange,newStatus) {
   if (stateToChange === undefined) {return undefined}
 
-  var value = this.player.position.states[stateToChange]
+  var value = this.player.roomStates[this.player.positionString][stateToChange]
   if (value === undefined) {
     value = this.gameData.states[stateToChange];
   }
@@ -605,11 +606,11 @@ Game.prototype.updateState = function(stateToChange,newStatus) {
     return undefined;
   }
 
-  if (this.player.position.states[stateToChange] !== undefined) {
+  if (this.player.roomStates[this.player.positionString][stateToChange] !== undefined) {
     // console.log("toggle room state");
-    newState = !this.player.position.states[stateToChange];
-    this.player.position.states[stateToChange] = value;
-    return this.player.position.states[stateToChange];
+    newState = !this.player.roomStates[this.player.positionString][stateToChange];
+    this.player.roomStates[this.player.positionString][stateToChange] = value;
+    return this.player.roomStates[this.player.positionString][stateToChange];
   } else if (this.gameData.states[stateToChange] !== undefined) {
     // console.log("toggle global state")
     newState = !this.gameData.states[stateToChange];
@@ -680,7 +681,7 @@ Game.prototype.evaluateCondition = function(condition) {
   var results = [];
   for (var i=0, l=condition.test.length; i<l; i++) {
     var thingToTest = condition.test[i];
-    var result = this.player.position.states[thingToTest] || this.gameData.states[thingToTest] || false;
+    var result = this.player.roomStates[this.player.positionString][thingToTest] || this.gameData.states[thingToTest] || false;
     results.push(result)
   }
 
