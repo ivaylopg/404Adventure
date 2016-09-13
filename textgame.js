@@ -44,7 +44,9 @@ Game.prototype.setup = function(container) {
     score: 0,
     inventory: [],
     achievements: [],
-    position: ""
+    position: "",
+    objectStates: {},
+    roomStates: {}
   }
 
   // Create the input box and game history inside the element with the ID specified by the user.
@@ -255,6 +257,19 @@ Game.prototype.arrive = function(destination) {
   } else {
     // store player position:
     this.player.position = this.gameData.places[destination];
+    this.player.positionString = destination;
+
+    // create persistent copies of important data:
+    this.player.objectStates[destination] = {
+      objects: this.player.position.objects,
+      specialTake: this.player.position.specialTake,
+      specialDrop: this.player.position.specialDrop
+    }
+
+    this.player.roomStates[destination] = this.player.position.states;
+
+    // console.log(this.player)
+
     // show first location's intro text:
     this.showText(this.player.position.intro,false);
   }
@@ -439,6 +454,18 @@ Game.prototype.doCustomAction = function(object) {
 
   }
 
+  // Modify Score
+  else if (object.action === "score") {
+    if (object.text !== undefined) {
+      this.showText(object.text,true,"blue");
+    }
+
+    if (object.points !== undefined) {
+      this.player.score += object.points;
+      this.showScore();
+    }
+  }
+
   //////////
 
   // chain actions together
@@ -461,12 +488,15 @@ Game.prototype.takeObject = function(parts) {
   if (parts.length === 1) {
     this.showText("What do you want to take?")
   } else {
-    var result = this.matchWholeWord(parts,this.player.position.objects);
+    var result = this.matchWholeWord(parts,this.player.objectStates[this.player.positionString].objects);
 
     if (result !== undefined && result.object !== undefined && result.index !== undefined) {
       this.player.inventory.push(result.object);
-      this.player.position.objects.splice(result.index, 1);
-      this.showText("You picked up " + result.object);
+      this.player.objectStates[this.player.positionString].objects.splice(result.index, 1);
+
+      if (!this.specialTake(result.object)) {
+        this.showText("You picked up " + result.object);
+      }
     } else {
       this.showText("You don't see that here...are you sure you're not seeing things?");
     }
@@ -480,13 +510,51 @@ Game.prototype.dropObject = function(parts) {
     var result = this.matchWholeWord(parts,this.player.inventory);
 
     if (result !== undefined && result.object !== undefined && result.index !== undefined) {
-      this.player.position.objects.push(result.object);
+      this.player.objectStates[this.player.positionString].objects.push(result.object);
       this.player.inventory.splice(result.index, 1);
-      this.showText("You dropped " + result.object);
+      if (!this.specialDrop(result.object)) {
+        this.showText("You dropped " + result.object);
+      }
     } else {
       this.showText("You're not carrying that.");
     }
   }
+}
+
+// Game.prototype.specialTakeDrop = function(object,specialObjects) {
+//   var isSpecial = false;
+//   for (var i=0, l=specialObjects.length; i<l; i++) {
+//     if (object.indexOf(specialObjects[i]) !== 1) {
+//       this.doCustomAction(specialObjects[i]);
+//       isSpecial = true;
+//     }
+//   }
+//   return isSpecial;
+// }
+
+Game.prototype.specialTake = function(object) {
+  var isSpecial = false;
+
+  for (var i=0, l=this.player.objectStates[this.player.positionString].specialTake.length; i<l; i++) {
+    if (object.indexOf(this.player.objectStates[this.player.positionString].specialTake[i].object) !== -1) {
+      this.doCustomAction(this.player.objectStates[this.player.positionString].specialTake[i]);
+      isSpecial = true;
+      this.player.objectStates[this.player.positionString].specialTake[i].object = 0;
+    }
+  }
+  return isSpecial;
+}
+
+Game.prototype.specialDrop = function(object) {
+  var isSpecial = false;
+  for (var i=0, l=this.player.objectStates[this.player.positionString].specialDrop.length; i<l; i++) {
+    if (object.indexOf(this.player.objectStates[this.player.positionString].specialDrop[i].object) !== -1) {
+      this.doCustomAction(this.player.objectStates[this.player.positionString].specialDrop[i]);
+      isSpecial = true;
+      this.player.objectStates[this.player.positionString].specialDrop[i].object = 0;
+    }
+  }
+  return isSpecial;
 }
 
 Game.prototype.saveGame = function() {
