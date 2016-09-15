@@ -18,6 +18,12 @@
 *
 */
 
+
+
+
+// TODO - move array text logic from LookAt and Help to showtext()
+
+
 /////////////////////////
 // Setup
 
@@ -149,7 +155,13 @@ Game.prototype.doAction = function(parts) {
 
   // HELP
   else if (command === "help") {
-    this.showText(gameData.help);
+    var value = gameData.help;
+    if (value instanceof Array) {
+      var outputText = this.outputFromArray(value);
+      if (outputText != "") {this.showText(outputText)}
+    } else {
+      this.showText(this.parseLookAtObject(value));
+    }
   }
 
   // SHOW SCORE
@@ -521,17 +533,8 @@ Game.prototype.dropObject = function(parts) {
   }
 }
 
-// Game.prototype.specialTakeDrop = function(object,specialObjects) {
-//   var isSpecial = false;
-//   for (var i=0, l=specialObjects.length; i<l; i++) {
-//     if (object.indexOf(specialObjects[i]) !== 1) {
-//       this.doCustomAction(specialObjects[i]);
-//       isSpecial = true;
-//     }
-//   }
-//   return isSpecial;
-// }
 
+// Repeated functions... TBD combine these while maintaining direct access to player data
 Game.prototype.specialTake = function(object) {
   var isSpecial = false;
 
@@ -556,9 +559,13 @@ Game.prototype.specialDrop = function(object) {
   }
   return isSpecial;
 }
+////
 
 Game.prototype.saveGame = function() {
   this.showText("Will Save Game")
+  var saveData = this.player;
+  saveData.position = null;
+  console.log(window.btoa(JSON.stringify(saveData)));
 }
 
 Game.prototype.loadGame = function(parts) {
@@ -736,15 +743,29 @@ Game.prototype.showText = function(text,linebreak,style) {
     this.output.append($("<br>"));
   }
 
+  var lineBreaks = text.split("<br>");
+  var span = document.createElement("span");
+
   if (style !== undefined) {
-    var span = document.createElement("span");
-    //span.attr("class",style);
-    span.className = style;
-    span.appendChild(document.createTextNode(text));
-    this.output.append(span)
+    span.className = "historytext " + style;
   } else {
-    this.output.append(document.createTextNode(text));
+    span.className = "historytext";
   }
+
+  if (lineBreaks.length > 1) {
+    for (var i=0, l=lineBreaks.length; i<l; i++) {
+      if (lineBreaks[i] !== "") {
+        span.appendChild(document.createTextNode(lineBreaks[i]));
+      }
+      if (i<l-1) {
+        span.appendChild(document.createElement("br"));
+      }
+    }
+  } else {
+    span.appendChild(document.createTextNode(text));
+  }
+
+  this.output.append(span);
 
   $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
 }
@@ -775,4 +796,11 @@ Game.prototype.listInventory = function() {
   }
 }
 
-///////
+/////////////////////////
+// Polyfills
+
+// Base64
+!function(){function t(t){this.message=t}var r="undefined"!=typeof exports?exports:self,e="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";t.prototype=new Error,t.prototype.name="InvalidCharacterError",r.btoa||(r.btoa=function(r){for(var o,n,a=String(r),i=0,c=e,d="";a.charAt(0|i)||(c="=",i%1);d+=c.charAt(63&o>>8-i%1*8)){if(n=a.charCodeAt(i+=.75),n>255)throw new t("'btoa' failed: The string to be encoded contains characters outside of the Latin1 range.");o=o<<8|n}return d}),r.atob||(r.atob=function(r){var o=String(r).replace(/=+$/,"");if(o.length%4==1)throw new t("'atob' failed: The string to be decoded is not correctly encoded.");for(var n,a,i=0,c=0,d="";a=o.charAt(c++);~a&&(n=i%4?64*n+a:a,i++%4)?d+=String.fromCharCode(255&n>>(-2*i&6)):0)a=e.indexOf(a);return d})}();
+
+// Array IndexOf
+Array.prototype.indexOf||(Array.prototype.indexOf=function(a,b){var c;if(null==this)throw new TypeError('"this" is null or not defined');var d=Object(this),e=d.length>>>0;if(0===e)return-1;if(c=+b||0,1/0===Math.abs(c)&&(c=0),c>=e)return-1;for(c=Math.max(0<=c?c:e-Math.abs(c),0);c<e;){if(c in d&&d[c]===a)return c;c++}return-1});

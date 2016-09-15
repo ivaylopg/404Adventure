@@ -3,14 +3,22 @@ $(document).ready(function(){
 });
 
 gameData =
-{ help: 'Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are.',
+{ help:
+   [ '<br>Welcome to 404 Adventure - Page Not Found.',
+     '<br><br>This is a text-adventure game. You play by typing commands and using your imagination. Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are.',
+     '<br><br>- You can save your game with the \'save\' command, and restore it with the \'load\' command.',
+     '<br>- Directions are: north, south, east, west, northeast, southeast, northwest, southwest, up, down.',
+     '<br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d.',
+     '<br>- You can be concise. \'south\' or \'s\' will work just as well as \'go south\' and some commands can be shortenned to their first letter, like \'i\' for \'inventory\'',
+     '<br>- valid commands include: \'go\' - \'look\' - \'take\' - \'drop\' - \'use\' - \'score\'',
+     '<br>- there are other valid commands, but it\'s up to you to find them!' ],
   about: '"404 Adventure" by Ivaylo Getov -  v1.0 ©2016 - Luxloop',
   start: 'serverRoom',
   states: { powerOn: true, gameOver: false },
   places:
    { serverRoom:
       { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
-        hint: 'Well...that door looks like it has an electronically controlled lock, and the only other thing in here is a computer, so..............maybe try USING the computer? Just a thought.',
+        hint: 'Try LOOKING at stuff. Sometimes that leads to new things to LOOK at, and sometimes it even leads to things you can USE.',
         states: { doorLocked: true, switchBroken: false },
         objects: [ 'a keycard' ],
         specialTake: [ { object: 'keycard', action: 'score', text: 'bar', points: 10 } ],
@@ -23,20 +31,28 @@ gameData =
                  state: [ false ],
                  else: '"Yep," you say to yourself. "Definitely Locked." You\'re still stuck in this room.' } } },
         look:
-         { default: [ 'You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH.' ],
-           'computer/terminal': '"It\'s a UNIX System...I know this," you think to yourself. Although you\'re wrong. It\'s actually linux, but hey, close enough for Hollywood. The only text on screen says "admin:ivaylogetov.com in ~ $"',
+         { default: [ 'You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH. A metal PIPE runs along the wall from a box above the door.' ],
+           'computer/terminal': '"It\'s a UNIX System...I know this," you think to yourself. Although you\'re wrong. It\'s actually linux, but hey, close enough for Hollywood.',
            door: 'Just your standard impenetrable solid steel security door. It\'s got some sort of strong electromagnetic lock on it. "Fucking Magnets," you think to yourself, "How do they work?" Science. The answer is that they work because of science.',
            note: 'The note says: \'Jim - This data situation is getting crazy. Since we switched over to the experimental quantum servers, we\'ve had FOUR people get sucked in here through the superposition instability. THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you, this is NOT SAFE. I can no longer be a part of this - I QUIT!!!. I\'ve taken some of the most problematic sites offline, so hopefully that keeps things quiet until you find the next poor schmuck to replace me. You\'ll have to get someone over at the reduntant farm to manually pull them off of the nightly backup. -Dolph\'',
+           pipe: 'A thin steel PIPE runs along the south wall. It seems to connect the box above the door to a nother box with a large SWITCH.',
            switch:
-            [ 'It\'s a big industrial SWITCH attached to a humming box. Metal conduit runs along the wall to another box above the DOOR.',
+            [ 'It\'s a big industrial SWITCH attached to a humming box.',
               { condition:
                  { test: [ 'powerOn' ],
                    state: [ true ],
-                   if: 'It is in the ON position.',
-                   else: 'It is in the OFF position.' } } ] },
+                   if: 'It is in the ON position. ',
+                   else: 'It is in the OFF position. ' } },
+              'Metal pipe runs along the wall to another box above the DOOR.' ] },
         actions:
          { use:
-            { 'computer/terminal': { action: 'teleport', destination: 'computerPrompt' },
+            { 'computer/terminal':
+               { action: 'boolean',
+                 test: 'powerOn',
+                 if: { action: 'teleport', destination: 'computerPrompt' },
+                 else:
+                  { action: 'text',
+                    text: 'You have a hard time using the TERMINAL. You spend some time trying to figure out why before you remember that things like computers only work when the power is ON. You also realize that you\'re standing alone in room that\'s totally dark.' } },
               door: { action: 'type', command: 'go south' },
               switch:
                { action: 'boolean',
@@ -70,6 +86,7 @@ gameData =
             { door:
                { action: 'text',
                  text: 'Come on now! That\'s too easy! You\'re still stuck in this room.' } },
+           open: { door: { action: 'type', command: 'go south' } },
            read: { note: { action: 'type', command: 'look note' } },
            exit:
             { default:
