@@ -3,22 +3,14 @@ $(document).ready(function(){
 });
 
 gameData =
-{ help:
-   [ '<br>Welcome to 404 Adventure - Page Not Found.',
-     '<br><br>This is a text-adventure game. You play by typing commands and using your imagination. Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are.',
-     '<br><br>- You can save your game with the \'save\' command, and restore it with the \'load\' command.',
-     '<br>- Directions are: north, south, east, west, northeast, southeast, northwest, southwest, up, down.',
-     '<br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d.',
-     '<br>- You can be concise. \'south\' or \'s\' will work just as well as \'go south\' and some commands can be shortenned to their first letter, like \'i\' for \'inventory\'',
-     '<br>- valid commands include: \'go\' - \'look\' - \'take\' - \'drop\' - \'use\' - \'score\'',
-     '<br>- there are other valid commands, but it\'s up to you to find them!' ],
+{ help: '<br>Welcome to 404 Adventure - Page Not Found. <br><br>This is a text-adventure game. You play by typing commands and using your imagination. Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are. <br><br>- You can save your game with the \'save\' command, and restore it with the \'load\' command. <br>- Directions are: north, south, east, west, northeast, southeast, northwest, southwest, up, down. <br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d. <br>- You can be concise. \'south\' or \'s\' will work just as well as \'go south\' and some commands can be shortenned to their first letter, like \'i\' for \'inventory\' <br>- valid commands include: \'go\' - \'look\' - \'take\' - \'drop\' - \'use\' - \'score\' <br>- there are other valid commands, but it\'s up to you to find them!',
   about: '"404 Adventure" by Ivaylo Getov -  v1.0 ©2016 - Luxloop',
   start: 'serverRoom',
   states: { powerOn: true, gameOver: false },
+  intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
   places:
    { serverRoom:
-      { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
-        hint: 'Try LOOKING at stuff. Sometimes that leads to new things to LOOK at, and sometimes it even leads to things you can USE.',
+      { hint: 'Try LOOKING at stuff. Sometimes that leads to new things to LOOK at, and sometimes it even leads to things you can USE.',
         states: { doorLocked: true, switchBroken: false },
         objects: [],
         directions:
@@ -57,7 +49,7 @@ gameData =
                  if: { action: 'teleport', destination: 'computerPrompt' },
                  else:
                   { action: 'text',
-                    text: 'You have a hard time using the TERMINAL. You spend some time trying to figure out why before you remember that things like computers only work when the power is ON. You also realize that you\'re standing alone in room that\'s totally dark.' } },
+                    text: 'You have a hard time using the TERMINAL. You spend some time trying to figure out why before you remember that things like computers only work when the power is ON. You also realize that you\'re standing alone in room that\'s totally dark. This makes you sad.' } },
               door: { action: 'type', command: 'go south' },
               switch:
                { action: 'boolean',
@@ -111,10 +103,43 @@ gameData =
               { condition:
                  { test: [ 'powerOn' ],
                    state: [ true ],
-                   if: 'A harsh, bright light illuminates this part of the hallway, making it hard to see where it leads farther in to the darkness.',
+                   if: 'Fluorescent lighting hums overheard.',
                    else: 'Dim red lights near the floor barely illuminate the hallway.' } },
               'There is a DOOR to the north and a WINDOW to the south.' ],
            window: 'A vast, almost endless server farm stretches out below you as far as you can see. Above it all is a convoluted web of pipes and tubes. "Huh," you say to yourself, "Turns out that it\'s a \'Series of Tubes\' after all." Among the servers you can just make out the occasional MSE-6 scurrying around. Every few seconds, you see people wearing leather trenchcoats zip down the hallways on rollerblades. Above it all hangs a sign that says "It Has Been [ ] Days Since an Incident!" There is no number.' } },
+     officeHallwayWest:
+      { states: {},
+        objects: [],
+        directions:
+         { north:
+            { action: 'text',
+              text: 'You crack the door and peek into a windowless office. A pale engineer looks up from the green glow of his terminal and rubs his eyes. He does not recognize you. "Emacs is better than Vim!" He Screams. "Let me show y-" You quickly close the door. You are back in the hallway.' },
+           east: { place: 'officeHallway' } },
+        look:
+         { default:
+            [ 'You are at the west end of a short east/west hallway.',
+              { condition:
+                 { test: [ 'powerOn' ],
+                   state: [ true ],
+                   if: 'Fluorescent lighting hums overheard.',
+                   else: 'Dim red lights near the floor barely illuminate the hallway.' } },
+              'There is a DOOR to the north and a WINDOW to the south.' ],
+           window: 'A vast, almost endless server farm stretches out below you as far as you can see. Above it all is a convoluted web of pipes and tubes. "Huh," you say to yourself, "Turns out that it\'s a \'Series of Tubes\' after all." Among the servers you can just make out the occasional MSE-6 scurrying around. Every few seconds, you see people wearing leather trenchcoats zip down the hallways on rollerblades. Above it all hangs a sign that says "It Has Been [ ] Days Since an Incident!" There is no number.' } },
+     officeHallwayEast:
+      { states: {},
+        objects: [],
+        directions: { west: { place: 'officeHallway' }, down: { place: 'data1' } },
+        look:
+         { default:
+            [ 'You are at the east end of a short east/west hallway.',
+              { condition:
+                 { test: [ 'powerOn' ],
+                   state: [ true ],
+                   if: 'Fluorescent lighting hums overheard.',
+                   else: 'Dim red lights near the floor barely illuminate the hallway.' } },
+              'There is a DOOR to the north and a WINDOW to the south. A STAIRCASE leads down from here.' ],
+           window: 'A vast, almost endless server farm stretches out below you as far as you can see. Above it all is a convoluted web of pipes and tubes. "Huh," you say to yourself, "Turns out that it\'s a \'Series of Tubes\' after all." Among the servers you can just make out the occasional MSE-6 scurrying around. Every few seconds, you see people wearing leather trenchcoats zip down the hallways on rollerblades. Above it all hangs a sign that says "It Has Been [ ] Days Since an Incident!" There is no number.' },
+        actions: { use: { stairs: { action: 'type', command: 'go down' } } } },
      data1:
       { states: {},
         objects: [],
