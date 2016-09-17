@@ -25,7 +25,7 @@
 // Add number of moves to score
 // Look up 'self' vs 'this'
 // Generic Hints
-
+// get rid of intro in room object...only for whole story
 
 /////////////////////////
 // Setup
@@ -293,7 +293,7 @@ Game.prototype.arrive = function(destination) {
 
     // show first location's intro text:
     if (this.player.position.intro === undefined) {
-      this.showText(this.player.position.look["default"],false);
+      this.processInput("look")
     } else {
       this.showText(this.player.position.intro,false);
     }
@@ -523,6 +523,13 @@ Game.prototype.takeObject = function(parts) {
       if (!this.specialTake(result.object)) {
         this.showText("You picked up " + result.object);
       }
+    } else if (this.player.position.actions["take"] !== undefined) {
+      var key = this.matchKey(parts[1], this.player.position.actions["take"]);
+      if (this.player.position.actions["take"][key] !== undefined) {
+        this.doCustomAction(this.player.position.actions["take"][key])
+      } else {
+        this.showText("You don't see that here...are you sure you're not seeing things?");
+      }
     } else {
       this.showText("You don't see that here...are you sure you're not seeing things?");
     }
@@ -702,7 +709,16 @@ Game.prototype.evaluateCondition = function(condition) {
   var results = [];
   for (var i=0, l=condition.test.length; i<l; i++) {
     var thingToTest = condition.test[i];
+    console.log("--------")
+    console.log(thingToTest)
+    console.log("Global:")
+    console.log(this.gameData.states[thingToTest])
+    console.log("Local(Room):")
+    console.log(this.player.roomStates[this.player.positionString][thingToTest])
+    console.log("All local things")
+    console.log(this.player.roomStates[this.player.positionString])
     var result = this.player.roomStates[this.player.positionString][thingToTest] || this.gameData.states[thingToTest] || false;
+    console.log("========")
     results.push(result)
   }
 

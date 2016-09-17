@@ -20,22 +20,27 @@ gameData =
       { intro: 'You stare at nothing. A blank screen with a blinking cursor. Whatever you were looking for isn\'t here. It could not be found.',
         hint: 'Try LOOKING at stuff. Sometimes that leads to new things to LOOK at, and sometimes it even leads to things you can USE.',
         states: { doorLocked: true, switchBroken: false },
-        objects: [ 'a keycard' ],
-        specialTake: [ { object: 'keycard', action: 'score', text: 'bar', points: 10 } ],
-        specialDrop: [ { object: 'keycard', action: 'score', points: 10, text: 'foo' } ],
+        objects: [],
         directions:
          { south:
-            { place: 'data1',
+            { place: 'officeHallway',
               condition:
                { test: [ 'doorLocked' ],
                  state: [ false ],
                  else: '"Yep," you say to yourself. "Definitely Locked." You\'re still stuck in this room.' } } },
         look:
-         { default: [ 'You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark and full of loudly humming server towers. Bright light barely streams under the crack in the only door, to the SOUTH. A metal PIPE runs along the wall from a box above the door.' ],
+         { default:
+            [ 'You stand at a COMPUTER TERMINAL. There is a NOTE taped to the screen. The room around you is windowless, dark ',
+              { condition:
+                 { test: [ 'powerOn' ],
+                   state: [ true ],
+                   if: 'and full of loudly humming server racks. Bright light barely streams under the crack in the only DOOR, to the south.',
+                   else: 'and full of dormant server racks. You can barely make out a faint redish light coming through a crack under the only DOOR, to the south.' } },
+              'A metal PIPE runs along the wall from a box above the door.' ],
            'computer/terminal': '"It\'s a UNIX System...I know this," you think to yourself. Although you\'re wrong. It\'s actually linux, but hey, close enough for Hollywood.',
-           door: 'Just your standard impenetrable solid steel security door. It\'s got some sort of strong electromagnetic lock on it. "Fucking Magnets," you think to yourself, "How do they work?" Science. The answer is that they work because of science.',
+           door: 'Just your standard impenetrable solid steel security door. A metal PIPE runs along the wall to a box above the door, probably connected to some sort of strong electromagnetic lock. "Fucking Magnets," you think to yourself, "How do they work?" Science. The answer is that they work because of science.',
            note: 'The note says: \'Jim - This data situation is getting crazy. Since we switched over to the experimental quantum servers, we\'ve had FOUR people get sucked in here through the superposition instability. THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you, this is NOT SAFE. I can no longer be a part of this - I QUIT!!!. I\'ve taken some of the most problematic sites offline, so hopefully that keeps things quiet until you find the next poor schmuck to replace me. You\'ll have to get someone over at the reduntant farm to manually pull them off of the nightly backup. -Dolph\'',
-           pipe: 'A thin steel PIPE runs along the south wall. It seems to connect the box above the door to a nother box with a large SWITCH.',
+           pipe: 'A thin steel PIPE runs along the south wall. It seems to connect the box above the door to another box with a large SWITCH.',
            switch:
             [ 'It\'s a big industrial SWITCH attached to a humming box.',
               { condition:
@@ -91,4 +96,36 @@ gameData =
            exit:
             { default:
                { action: 'text',
-                 text: 'Yeah...that\'s kind of the point of this whole puzzle. But you\'re going to have to be more clever than that!' } } } } } }
+                 text: 'Yeah...that\'s kind of the point of this whole puzzle. But you\'re going to have to be more clever than that!' } },
+           take: { note: { action: 'text', text: 'You should probably leave that here.' } } } },
+     officeHallway:
+      { states: {},
+        objects: [],
+        directions:
+         { north: { place: 'serverRoom' },
+           west: { place: 'officeHallwayWest' },
+           east: { place: 'officeHallwayEast' } },
+        look:
+         { default:
+            [ 'You are in a short east/west hallway.',
+              { condition:
+                 { test: [ 'powerOn' ],
+                   state: [ true ],
+                   if: 'A harsh, bright light illuminates this part of the hallway, making it hard to see where it leads farther in to the darkness.',
+                   else: 'Dim red lights near the floor barely illuminate the hallway.' } },
+              'There is a DOOR to the north and a WINDOW to the south.' ],
+           window: 'A vast, almost endless server farm stretches out below you as far as you can see. Above it all is a convoluted web of pipes and tubes. "Huh," you say to yourself, "Turns out that it\'s a \'Series of Tubes\' after all." Among the servers you can just make out the occasional MSE-6 scurrying around. Every few seconds, you see people wearing leather trenchcoats zip down the hallways on rollerblades. Above it all hangs a sign that says "It Has Been [ ] Days Since an Incident!" There is no number.' } },
+     data1:
+      { states: {},
+        objects: [],
+        directions: { up: { place: 'serverRoom' } },
+        look:
+         { default:
+            [ 'You are in a long east/west hallway among endless rows of server racks, too tall to see over. "I could get lost in here," you think to yourself, and you are correct.',
+              { condition:
+                 { test: [ 'powerOn' ],
+                   state: [ true ],
+                   if: 'A harsh, bright light illuminates this part of the hallway, making it hard to see where it leads farther in to the darkness.',
+                   else: 'Dim red lights near the floor barely illuminate the hallway, seemingly going on forever into the darkness.' } },
+              'A STAIRCASE leads up from here.' ] },
+        actions: { use: { stairs: { action: 'type', command: 'go up' } } } } } }
