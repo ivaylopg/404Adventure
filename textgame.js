@@ -25,7 +25,7 @@
 // Add number of moves to score
 // Look up 'self' vs 'this'
 // Generic Hints
-// get rid of intro in room object...only for whole story
+// random text function (For screaming engineer)
 
 /////////////////////////
 // Setup
@@ -114,7 +114,8 @@ Game.prototype.startGame = function() {
   // focus text input:
   this.input.focus();
   // Take player to first location
-  this.arrive(this.gameData.start);
+  this.showText(this.gameData.intro,false);
+  this.arrive(this.gameData.start,false);
 }
 
 
@@ -223,7 +224,7 @@ Game.prototype.doAction = function(parts) {
   // Custom Place Commands
 
   // look for match inside this room's 'actions' object and assign result to var
-  else if ((command = this.matchKey(command,this.player.position.actions)) && command !== "" && command !== undefined) {
+  else if (this.player.position.actions !== undefined && (command = this.matchKey(command,this.player.position.actions)) && command !== "" && command !== undefined) {
     parts[0] = command;
     //this.showText(parts)
     this.parseCustomAction(parts)
@@ -253,7 +254,10 @@ Game.prototype.goSomewhere = function(parts) {
 
   if (this.player.position !== undefined) {
     // this.showText(direction);
-    if (this.player.position.directions[direction] != undefined) {
+    if (this.player.position.directions[direction] !== undefined &&
+        this.player.position.directions[direction].action !== undefined) {
+      this.doCustomAction(this.player.position.directions[direction]);
+    } else if (this.player.position.directions[direction] !== undefined) {
       var destination = this.player.position.directions[direction];
       if (destination.condition !== undefined) {
         if (this.evaluateCondition(destination.condition)) {
@@ -272,7 +276,7 @@ Game.prototype.goSomewhere = function(parts) {
   }
 }
 
-Game.prototype.arrive = function(destination) {
+Game.prototype.arrive = function(destination, willShowText) {
   if (this.gameData.places[destination] === undefined || this.gameData.places[destination] == null) {
     console.error("Destination does not exist!")
   } else {
@@ -291,11 +295,8 @@ Game.prototype.arrive = function(destination) {
 
     // console.log(this.player)
 
-    // show first location's intro text:
-    if (this.player.position.intro === undefined) {
-      this.processInput("look")
-    } else {
-      this.showText(this.player.position.intro,false);
+    if (willShowText === true || willShowText === undefined) {
+      this.processInput("look");
     }
   }
 }
@@ -709,16 +710,7 @@ Game.prototype.evaluateCondition = function(condition) {
   var results = [];
   for (var i=0, l=condition.test.length; i<l; i++) {
     var thingToTest = condition.test[i];
-    console.log("--------")
-    console.log(thingToTest)
-    console.log("Global:")
-    console.log(this.gameData.states[thingToTest])
-    console.log("Local(Room):")
-    console.log(this.player.roomStates[this.player.positionString][thingToTest])
-    console.log("All local things")
-    console.log(this.player.roomStates[this.player.positionString])
     var result = this.player.roomStates[this.player.positionString][thingToTest] || this.gameData.states[thingToTest] || false;
-    console.log("========")
     results.push(result)
   }
 
