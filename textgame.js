@@ -22,6 +22,9 @@
 
 
 // TODO - move array text logic from LookAt and Help to showtext()
+// Add number of moves to score
+// Look up 'self' vs 'this'
+// Generic Hints
 
 
 /////////////////////////
@@ -48,6 +51,7 @@ Game.prototype.setup = function(container) {
   // object to store player state
   gameInstance.player = {
     score: 0,
+    moves: 0,
     inventory: [],
     achievements: [],
     position: "",
@@ -123,8 +127,10 @@ Game.prototype.processInput = function(internalInput) {
   // the program could pass 'input' here internally
   var newText = internalInput || this.input.text();
   if (newText !== "") {
-    // if the input came from text, clear the field
+    // if the input came directly from the user, clear
+    // the field and count it as a 'move';
     if (internalInput === undefined) {
+      this.player.moves += 1;
       this.input.text('');
       this.showText("> " + newText);
     }
@@ -166,6 +172,9 @@ Game.prototype.doAction = function(parts) {
 
   // SHOW SCORE
   else if (command === "score") {
+    // This is clunky, but for now this is where we keep
+    // the 'score' command from counting as a move.
+    this.player.moves -= 1
     this.showScore();
   }
 
@@ -283,7 +292,11 @@ Game.prototype.arrive = function(destination) {
     // console.log(this.player)
 
     // show first location's intro text:
-    this.showText(this.player.position.intro,false);
+    if (this.player.position.intro === undefined) {
+      this.showText(this.player.position.look["default"],false);
+    } else {
+      this.showText(this.player.position.intro,false);
+    }
   }
 }
 
@@ -330,9 +343,10 @@ Game.prototype.lookAt = function(parts) {
   } else {
     var value = this.player.position.look[key];
 
-    if (value === undefined && key === "default") {
-      value = this.player.position.intro;
-    }
+    // This is wrong....Should be other way around.
+    // if (value === undefined && key === "default") {
+    //   value = this.player.position.intro;
+    // }
 
     if (value instanceof Array) {
       var outputText = this.outputFromArray(value);
@@ -775,7 +789,7 @@ Game.prototype.clear = function() {
 }
 
 Game.prototype.showScore = function() {
-  this.showText('Score: ' + this.player.score,true,"red");
+  this.showText('Score: ' + this.player.score + " points after " + this.player.moves + " moves.",true,"red");
 }
 
 Game.prototype.listInventory = function() {

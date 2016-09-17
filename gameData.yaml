@@ -35,17 +35,7 @@ places:
     states:
       doorLocked: true
       switchBroken: false
-    objects: ["a keycard"]
-    specialTake:
-      - object: "keycard"
-        action: "score"
-        text: "bar"
-        points: 10
-    specialDrop:
-      - object: "keycard"
-        action: "score"
-        points: 10
-        text: "foo"
+    objects: []
     directions:
       south:
           place: data1
@@ -66,7 +56,8 @@ places:
                           Although you're wrong. It's actually linux, but hey, close
                           enough for Hollywood."
       door: "Just your standard impenetrable solid steel security door.
-             It's got some sort of strong electromagnetic lock on it.
+             A metal PIPE runs along the wall to a box above the door, probably
+             connected to some sort of strong electromagnetic lock.
              \"Fucking Magnets,\" you think to yourself, \"How do they work?\"
              Science. The answer is that they work because of science."
       note: "The note says: 'Jim - This data situation is getting crazy. Since we
@@ -79,7 +70,7 @@ places:
              me. You'll have to get someone over at the reduntant farm to manually
              pull them off of the nightly backup. -Dolph'"
       pipe: "A thin steel PIPE runs along the south wall. It seems to connect the box
-             above the door to a nother box with a large SWITCH."
+             above the door to another box with a large SWITCH."
       switch:
         - "It's a big industrial SWITCH attached to a humming box."
         - condition:
@@ -158,3 +149,53 @@ places:
 
 
 
+# # NAME
+#   serverRoom:
+#     intro: "You stare at nothing. A blank screen with a blinking cursor.
+#             Whatever you were looking for isn't here. It could not be found."
+#     hint: "Try LOOKING at stuff. Sometimes that leads to new things to LOOK at,
+#            and sometimes it even leads to things you can USE."
+#     states:
+#       doorLocked: true
+#       switchBroken: false
+#     objects: ["a keycard"]
+#     specialTake:
+#       - object: "keycard"
+#         action: "score"
+#         text: "bar"
+#         points: 10
+#     specialDrop:
+#       - object: "keycard"
+#         action: "score"
+#         points: 10
+#         text: "foo"
+#     directions:
+#       south:
+#           place: data1
+#           condition:
+#             test: [doorLocked]
+#             state: [false]
+#             else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
+#     look:
+#       default:
+#         - "You sit at a COMPUTER TERMINAL. There is a NOTE taped to the screen.
+#            The room around you is windowless, dark and full of loudly humming server
+#            towers. Bright light barely streams under the crack in the only door,
+#            to the SOUTH. A metal PIPE runs along the wall from a box above the door."
+#         - condition:
+#             test: [powerOn]
+#             state: [true]
+#             if: "It is in the ON position. "
+#             else: "It is in the OFF position. "
+#         - "Metal pipe runs along the wall to another box above the DOOR."
+#     actions:
+#       use:
+#         computer/terminal:
+#           action: "boolean"
+#           test: "powerOn"
+#           if:
+#             action: "teleport"
+#             destination: "computerPrompt"
+#           else:
+#             action: "text"
+#             text: ""
