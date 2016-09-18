@@ -4,7 +4,7 @@ fs   = require('fs');
 // Get document, or throw exception on error
 try {
   var doc = yaml.safeLoad(fs.readFileSync('./example/gameData.yaml', 'utf8'));
-  doc = "gameData = " + JSON.stringify(doc);
+  doc = "var gameData = " + JSON.stringify(doc);
   fs.writeFile("./example/gameData.js", doc, function(err) {
     if(err) {
       console.log(err);
