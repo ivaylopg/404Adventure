@@ -20,6 +20,7 @@ start: "serverRoom"
 states:
   powerOn: true
   gameOver: false
+  webPortOpen: false
 intro: "You stare at nothing. A blank screen with a blinking cursor.
         Whatever you were looking for isn't here. It could not be found."
 
@@ -121,7 +122,7 @@ places:
                   state: "switchBroken"
                   doMore:
                     action: "achievement"
-                    description: "Power Broker"
+                    description: "Power User"
                     points: 10
               else:
                 action: "setFalse"
@@ -338,16 +339,89 @@ places:
 # Data6
   data6:
     states: {}
-    objects: []
+    objects: ["an SSL certificate with a shiny foil stamp"]
     directions:
       east:
         place: data4
+      south:
+        place: data6
+      west:
+        place: data6
     look:
       default: "You are among the server racks. This place is somewhat like a maze."
 
 
+# Data7
+  data7:
+    states: {}
+    objects: []
+    directions:
+      northeast:
+        place: data1
+      north:
+        place: data5
+      south:
+        place: data2
+      southwest:
+        place: data4
+    look:
+      default: "You are among the server racks. This place is kind of like a maze."
+
+# Data8
+  data8:
+    states: {}
+    objects: []
+    directions:
+      northwest:
+        place: data3
+      north:
+        place: data9
+      south:
+        place: data8
+      west:
+        place: data8
+      east:
+        place: data4
+    look:
+      default: "You are among the server racks. This place is a bit like a maze."
+
+# Data9
+  data9:
+    hint: "Sometimes, you need to have something to show to get through a port...er
+           portal. Some of the objects you find in the maze may be useful later..."
+    states: {}
+    objects: []
+    directions:
+      north:
+        place: data8
+      east:
+        place: data10
+      south:
+        place: woodsEdgeHttps
+        condition:
+          test: [{item: certificate}]
+          state: [true]
+          if: "The shiny gold seal on the SSL CERTIFICATE glows with a blinding
+               light. A deep rumble emanates from within the thick steel of the
+               door before it slowly opens with a loud hiss. You step through
+               the door."
+          else: "The massive door stubbornly refuses to do much of anything. You
+                 stare at it for a while, trasfixed, before collecting your wits
+                 and trying to come up with another plan."
+    look:
+      default:
+        - "You are among the server racks. This place is a bit like a maze."
+        - "In front of you to the south is a massive brick WALL extending to the east.
+           There is a heavy metal door in the wall with a SIGN above it."
+      door: "Another one of those thick steel security doors. Very solid. There doesn't
+             seem to be any handle or mechanism that would let you even try to open it."
+      sign: "The sign just says '443'"
+      wall: "A massive brick wall. This thing could definitely stop a fire. It's almost
+             like it's some sort of anti-fire wall. Yeah, that sounds about right."
 
 
+# * This place is absolutely like a maze
+# * This place is definitely a maze
 
 # # NAME
 #   serverRoom:
