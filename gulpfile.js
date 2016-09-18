@@ -15,7 +15,7 @@ gulp.task('minifyLib', function() {
 gulp.task('compileDefaultStyles', function() {
     return gulp.src('./source/sass/*.scss')
         .pipe(sass({
-            'outputStyle' : 'expanded'
+            'outputStyle' : 'compressed'
         }))
         .pipe(gulp.dest('./lib/css/'));
 });
@@ -23,7 +23,7 @@ gulp.task('compileDefaultStyles', function() {
 gulp.task('compileExampleStyles', function() {
     return gulp.src('./example/*.scss')
         .pipe(sass({
-            'outputStyle' : 'expanded'
+            'outputStyle' : 'compressed'
         }))
         .pipe(gulp.dest('./example/'));
 });
@@ -31,3 +31,5 @@ gulp.task('compileExampleStyles', function() {
 gulp.task('default', ['build']);
 gulp.task('build', ['minifyLib','compileDefaultStyles']);
 gulp.task('example', ['compileExampleStyles']);
+gulp.task('buildall', ['minifyLib','compileDefaultStyles','compileExampleStyles']);
+

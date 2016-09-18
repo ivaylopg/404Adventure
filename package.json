@@ -1,5 +1,8 @@
 {
   "name": "TextGameJS",
+  "scripts": {
+    "build": "gulp buildall"
+  },
   "devDependencies": {
     "gulp": "^3.9.1",
     "gulp-concat": "^2.6.0",
