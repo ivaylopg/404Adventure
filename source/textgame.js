@@ -190,7 +190,7 @@ Game.prototype.doAction = function(parts) {
   }
 
   // LOAD
-  else if (command === "load") {
+  else if (command === "load" || command === "restore") {
     this.loadGame(parts);
   }
 

@@ -1,11 +1,11 @@
-help: "<br>Welcome to 404 Adventure - Page Not Found."
-       "<br><br>This is a text-adventure game. You play by typing commands and
+help: "<br>Welcome to 404 Adventure - Page Not Found.
+       <br><br>This is a text-adventure game. You play by typing commands and
        using your imagination. Type something and hit enter, see what
        happens. Maybe you want to GO somewhere? Think of some simple verbs
        and try them. Sometimes you need to take a LOOK around to know
        what your choices are.
        <br><br>- You can save your game with the 'save' command, and restore
-       it with the 'load' command.
+       it with the 'restore' command.
        <br>- Directions are: north, south, east, west, northeast,
        southeast, northwest, southwest, up, down.
        <br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d.

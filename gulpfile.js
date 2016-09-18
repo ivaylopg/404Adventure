@@ -2,7 +2,8 @@ var gulp = require('gulp')
     sass = require('gulp-sass'),
     rename = require("gulp-rename"),
     uglify = require('gulp-uglify'),
-    concat = require('gulp-concat');
+    concat = require('gulp-concat'),
+    exec = require('child_process').exec;
 
 gulp.task('minifyLib', function() {
   return gulp.src(['./source/textgame.js'])
@@ -28,8 +29,21 @@ gulp.task('compileExampleStyles', function() {
         .pipe(gulp.dest('./example/'));
 });
 
+gulp.task('createGameData', function (cb) {
+  exec('node ./createGameData.js', function (err, stdout, stderr) {
+    console.log(stdout);
+    console.log(stderr);
+    cb(err);
+  });
+})
+
+gulp.task('watch', function() {
+  gulp.watch('./example/gameData.yaml', ['createGameData']);
+  gulp.watch('./source/textgame.js', ['minifyLib']);
+});
+
 gulp.task('default', ['build']);
 gulp.task('build', ['minifyLib','compileDefaultStyles']);
-gulp.task('example', ['compileExampleStyles']);
-gulp.task('buildall', ['minifyLib','compileDefaultStyles','compileExampleStyles']);
+gulp.task('example', ['compileExampleStyles','createGameData']);
+gulp.task('buildall', ['minifyLib','compileDefaultStyles','createGameData','compileExampleStyles']);
 
