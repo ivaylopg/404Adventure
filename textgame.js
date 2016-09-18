@@ -261,6 +261,7 @@ Game.prototype.goSomewhere = function(parts) {
       var destination = this.player.position.directions[direction];
       if (destination.condition !== undefined) {
         if (this.evaluateCondition(destination.condition)) {
+          this.showText(destination.condition.if);
           this.arrive(destination.place)
         } else {
           this.showText(destination.condition.else);
@@ -522,7 +523,7 @@ Game.prototype.takeObject = function(parts) {
       this.player.objectStates[this.player.positionString].objects.splice(result.index, 1);
 
       if (!this.specialTake(result.object)) {
-        this.showText("You picked up " + result.object);
+        this.showText("You picked up " + result.object + ".");
       }
     } else if (this.player.position.actions["take"] !== undefined) {
       var key = this.matchKey(parts[1], this.player.position.actions["take"]);
@@ -547,7 +548,7 @@ Game.prototype.dropObject = function(parts) {
       this.player.objectStates[this.player.positionString].objects.push(result.object);
       this.player.inventory.splice(result.index, 1);
       if (!this.specialDrop(result.object)) {
-        this.showText("You dropped " + result.object);
+        this.showText("You dropped " + result.object + ".");
       }
     } else {
       this.showText("You're not carrying that.");
@@ -559,7 +560,7 @@ Game.prototype.dropObject = function(parts) {
 // Repeated functions... TBD combine these while maintaining direct access to player data
 Game.prototype.specialTake = function(object) {
   var isSpecial = false;
-
+  if (this.player.objectStates[this.player.positionString].specialTake === undefined) { return false }
   for (var i=0, l=this.player.objectStates[this.player.positionString].specialTake.length; i<l; i++) {
     if (object.indexOf(this.player.objectStates[this.player.positionString].specialTake[i].object) !== -1) {
       this.doCustomAction(this.player.objectStates[this.player.positionString].specialTake[i]);
@@ -572,6 +573,7 @@ Game.prototype.specialTake = function(object) {
 
 Game.prototype.specialDrop = function(object) {
   var isSpecial = false;
+  if (this.player.objectStates[this.player.positionString].specialDrop === undefined) { return false }
   for (var i=0, l=this.player.objectStates[this.player.positionString].specialDrop.length; i<l; i++) {
     if (object.indexOf(this.player.objectStates[this.player.positionString].specialDrop[i].object) !== -1) {
       this.doCustomAction(this.player.objectStates[this.player.positionString].specialDrop[i]);
@@ -710,8 +712,17 @@ Game.prototype.evaluateCondition = function(condition) {
   var results = [];
   for (var i=0, l=condition.test.length; i<l; i++) {
     var thingToTest = condition.test[i];
-    var result = this.player.roomStates[this.player.positionString][thingToTest] || this.gameData.states[thingToTest] || false;
-    results.push(result)
+    if (thingToTest.item != undefined) {
+      var item = thingToTest.item.split(" ")
+      if (this.matchWholeWord(item,this.player.inventory) !== undefined) {
+        results.push(true)
+      } else {
+        results.push(false)
+      }
+    } else {
+      var result = this.player.roomStates[this.player.positionString][thingToTest] || this.gameData.states[thingToTest] || false;
+      results.push(result)
+    }
   }
 
   if(results.sort().join(',') === condition.state.sort().join(',')){
@@ -732,11 +743,11 @@ Game.prototype.outputFromArray = function(array) {
 Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
   var object = "";
   var index = -1;
-  if (needleArray.length <= 1) {return undefined};
-  for (var i=1, l=needleArray.length; i<l; i++) {
+  if (needleArray.length < 1) {return undefined};
+  for (var i=0, l=needleArray.length; i<l; i++) {
     needleArray[i];
     for (var j=0, k=haystackArray.length; j<k; j++) {
-      if (["a","the","some"].indexOf(needleArray[i]) !== -1) {continue};
+      if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) {continue};
 
       //if (this.player.position.objects[j].indexOf(needleArray[i]) !== -1) {
       if (new RegExp("\\b" + needleArray[i] + "\\b").test(haystackArray[j])) {
