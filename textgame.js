@@ -162,12 +162,12 @@ Game.prototype.doAction = function(parts) {
 
   // HELP
   else if (command === "help") {
-    var value = gameData.help;
+    var value =this.gameData.help;
     if (value instanceof Array) {
       var outputText = this.outputFromArray(value);
       if (outputText != "") {this.showText(outputText)}
     } else {
-      this.showText(this.parseLookAtObject(value));
+      this.showText(this.showText(this.gameData.help));
     }
   }
 
