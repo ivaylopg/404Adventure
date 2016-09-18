@@ -472,7 +472,7 @@ Game.prototype.doCustomAction = function(object) {
   // Update Achievement
   else if (object.action === "achievement") {
     if (object.description !== undefined) {
-      this.showText('Achievement unlocked: ' + object.description,true,"blue");
+      this.showText('Achievement unlocked: ' + object.description,true,"highlight2");
     }
 
     if (object.points !== undefined) {
@@ -485,7 +485,7 @@ Game.prototype.doCustomAction = function(object) {
   // Modify Score
   else if (object.action === "score") {
     if (object.text !== undefined) {
-      this.showText(object.text,true,"blue");
+      this.showText(object.text,true,"highlight2");
     }
 
     if (object.points !== undefined) {
@@ -808,7 +808,7 @@ Game.prototype.clear = function() {
 }
 
 Game.prototype.showScore = function() {
-  this.showText('Score: ' + this.player.score + " points after " + this.player.moves + " moves.",true,"red");
+  this.showText('Score: ' + this.player.score + " points after " + this.player.moves + " moves.",true,"highlight1");
 }
 
 Game.prototype.listInventory = function() {

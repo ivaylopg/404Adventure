@@ -3,90 +3,12 @@
 <head>
   <title></title>
   <link href="https://fonts.googleapis.com/css?family=VT323" rel="stylesheet">
-  <style type="text/css" media="screen">
-    #theGame {
-      width: 600px;
-      height: 400px;
-      padding: 10px;
-      padding-bottom: 100px;
-      /*overflow: hidden;*/
-      overflow-y: scroll;
-      border-color: black;
-      border: solid;
-      margin: 0 auto;
-      font-family: 'VT323', monospace;
-      font-size: 1.25em;
-    }
-
-    span.gameSpan {
-      width: auto;
-      outline: 0;
-      line-height: 1.5em;
-    }
-
-    span#history {
-      /*color: grey;*/
-    }
-
-    span#input {
-      display: inline-block;
-      color: transparent;
-      /* depends on text shadow */
-      text-shadow: 0px 0px 0px #000;
-      position: relative;
-    }
-
-    span#input::before {
-      content: "> ";
-    }
-
-    span#input::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      right: -0.7em;
-      vertical-align: top;
-      width: 0.6em;
-      height: 1.2em;
-      transform: translateY(-50%);
-      display: inline-block;
-      background-color: #ccc;
-
-      /*
-      Animation paramaters:
-      blink = animation-name,
-      1s = animation-duration,
-      step-end = animation-timing-function,
-      infinite = animation-iteration-count
-      */
-      -webkit-animation: blink 2s step-end infinite;
-      animation: blink 2s step-end infinite;
-    }
-
-    @-webkit-keyframes blink {
-      0% { opacity: 1.0; }
-      50% { opacity: 0.0; }
-      100% { opacity: 1.0; }
-    }
-
-    @keyframes blink {
-      0% { opacity: 1.0; }
-      50% { opacity: 0.0; }
-      100% { opacity: 1.0; }
-    }
-
-    .red {color: red;}
-
-    .blue {color: blue;}
-
-
-  </style>
+  <link rel="stylesheet" href="../lib/css/textGame.css">
+  <link rel="stylesheet" href="customStyles.css">
 </head>
 <body>
   <div id="theGame">
   </div>
-
-
 
   <!-- <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script> -->
   <script src="../jquery.min.js"></script>

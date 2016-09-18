@@ -13,19 +13,19 @@ gulp.task('minifyLib', function() {
 
 
 gulp.task('compileDefaultStyles', function() {
-    return gulp.src('./source/*.scss')
+    return gulp.src('./source/sass/*.scss')
         .pipe(sass({
             'outputStyle' : 'expanded'
         }))
-        .pipe(gulp.dest('./lib/'));
+        .pipe(gulp.dest('./lib/css/'));
 });
 
 gulp.task('compileExampleStyles', function() {
-    return gulp.src('./example/sass/*.scss')
+    return gulp.src('./example/*.scss')
         .pipe(sass({
             'outputStyle' : 'expanded'
         }))
-        .pipe(gulp.dest('./example/css/'));
+        .pipe(gulp.dest('./example/'));
 });
 
 gulp.task('default', ['build']);
