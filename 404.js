@@ -1,9 +1,12 @@
 $(document).ready(function(){
   var game = new Game(gameData);
+  gameData = "";
 });
 
-gameData =
-{ help: '<br>Welcome to 404 Adventure - Page Not Found. <br><br>This is a text-adventure game. You play by typing commands and using your imagination. Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are. <br><br>- You can save your game with the \'save\' command, and restore it with the \'load\' command. <br>- Directions are: north, south, east, west, northeast, southeast, northwest, southwest, up, down. <br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d. <br>- You can be concise. \'south\' or \'s\' will work just as well as \'go south\' and some commands can be shortenned to their first letter, like \'i\' for \'inventory\' <br>- valid commands include: \'go\' - \'look\' - \'take\' - \'drop\' - \'use\' - \'score\' <br>- there are other valid commands, but it\'s up to you to find them!',
+var gameData =
+{ help:
+   [ '<br>Welcome to 404 Adventure - Page Not Found.',
+     '<br><br>This is a text-adventure game. You play by typing commands and using your imagination. Type something and hit enter, see what happens. Maybe you want to GO somewhere? Think of some simple verbs and try them. Sometimes you need to take a LOOK around to know what your choices are. <br><br>- You can save your game with the \'save\' command, and restore it with the \'load\' command. <br>- Directions are: north, south, east, west, northeast, southeast, northwest, southwest, up, down. <br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d. <br>- You can be concise. \'south\' or \'s\' will work just as well as \'go south\' and some commands can be shortenned to their first letter, like \'i\' for \'inventory\' <br>- valid commands include: \'go\' - \'look\' - \'take\' - \'drop\' - \'use\' - \'score\' <br>- there are other valid commands, but it\'s up to you to find them!' ],
   about: '"404 Adventure" by Ivaylo Getov -  v1.0 ©2016 - Luxloop',
   start: 'serverRoom',
   states: { powerOn: true, gameOver: false, webPortOpen: false },
@@ -31,7 +34,7 @@ gameData =
               'A metal PIPE runs along the wall from a box above the door.' ],
            'computer/terminal': '"It\'s a UNIX System...I know this," you think to yourself. Although you\'re wrong. It\'s actually linux, but hey, close enough for Hollywood.',
            door: 'Just your standard impenetrable solid steel security door. A metal PIPE runs along the wall to a box above the door, probably connected to some sort of strong electromagnetic lock. "Fucking Magnets," you think to yourself, "How do they work?" Science. The answer is that they work because of science.',
-           note: 'The note says: \'Jim - This data situation is getting crazy. Since we switched over to the experimental quantum servers, we\'ve had FOUR people get sucked in here through the superposition instability. THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you, this is NOT SAFE. I can no longer be a part of this - I QUIT!!!. I\'ve taken some of the most problematic sites offline, so hopefully that keeps things quiet until you find the next poor schmuck to replace me. You\'ll have to get someone over at the reduntant farm to manually pull them off of the nightly backup. -Dolph\'',
+           note: 'The note says: <br>Jim - This data situation is getting crazy. Since we switched over to the experimental quantum servers, we\'ve had FOUR people get sucked in here through the superposition instability. THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you, this is NOT SAFE. I can no longer be a part of this - I QUIT!!!. I\'ve taken some of the most problematic sites offline, so hopefully that keeps things quiet until you find the next poor schmuck to replace me. You\'ll have to get someone over at the reduntant farm to manually pull them off of the nightly backup.-Dolph',
            pipe: 'A thin steel PIPE runs along the south wall. It seems to connect the box above the door to another box with a large SWITCH.',
            switch:
             [ 'It\'s a big industrial SWITCH attached to a humming box.',
@@ -226,7 +229,7 @@ gameData =
               condition:
                { test: [ { item: 'certificate' } ],
                  state: [ true ],
-                 if: 'The shiny gold seal on the SSL CERTIFICATE glows with a blinding light. A deep rumble emanates from within the thick steel of the door before it slowly opens with a loud hiss. You step through the door.',
+                 if: 'The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding light. A deep rumble emanates from within the thick steel of the door before it slowly opens with a loud hiss. You step through the door.',
                  else: 'The massive door stubbornly refuses to do much of anything. You stare at it for a while, trasfixed, before collecting your wits and trying to come up with another plan.' } } },
         look:
          { default:
@@ -234,4 +237,5 @@ gameData =
               'In front of you to the south is a massive brick WALL extending to the east. There is a heavy metal door in the wall with a SIGN above it.' ],
            door: 'Another one of those thick steel security doors. Very solid. There doesn\'t seem to be any handle or mechanism that would let you even try to open it.',
            sign: 'The sign just says \'443\'',
-           wall: 'A massive brick wall. This thing could definitely stop a fire. It\'s almost like it\'s some sort of anti-fire wall. Yeah, that sounds about right.' } } } }
+           wall: 'A massive brick wall. This thing could definitely stop a fire. It\'s almost like it\'s some sort of anti-fire wall. Yeah, that sounds about right.' },
+        actions: { use: { door: { action: 'type', command: 'go south' } } } } } }

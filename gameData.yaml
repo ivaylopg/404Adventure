@@ -1,5 +1,5 @@
-help: "<br>Welcome to 404 Adventure - Page Not Found.
-       <br><br>This is a text-adventure game. You play by typing commands and
+help: "<br>Welcome to 404 Adventure - Page Not Found."
+       "<br><br>This is a text-adventure game. You play by typing commands and
        using your imagination. Type something and hit enter, see what
        happens. Maybe you want to GO somewhere? Think of some simple verbs
        and try them. Sometimes you need to take a LOOK around to know
@@ -38,11 +38,11 @@ places:
     objects: []
     directions:
       south:
-          place: officeHallway
-          condition:
-            test: [doorLocked]
-            state: [false]
-            else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
+        place: officeHallway
+        condition:
+          test: [doorLocked]
+          state: [false]
+          else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
     look:
       default:
         - "You stand at a COMPUTER TERMINAL. There is a NOTE taped to the screen.
@@ -64,7 +64,7 @@ places:
              connected to some sort of strong electromagnetic lock.
              \"Fucking Magnets,\" you think to yourself, \"How do they work?\"
              Science. The answer is that they work because of science."
-      note: "The note says: 'Jim - This data situation is getting crazy. Since we
+      note: "The note says: <br>Jim - This data situation is getting crazy. Since we
              switched over to the experimental quantum servers, we've had FOUR
              people get sucked in here through the superposition instability.
              THROUGH THE TUBES, JIM! Do you understand me?! I keep telling you,
@@ -72,7 +72,7 @@ places:
              I've taken some of the most problematic sites offline, so hopefully
              that keeps things quiet until you find the next poor schmuck to replace
              me. You'll have to get someone over at the reduntant farm to manually
-             pull them off of the nightly backup. -Dolph'"
+             pull them off of the nightly backup.-Dolph"
       pipe: "A thin steel PIPE runs along the south wall. It seems to connect the box
              above the door to another box with a large SWITCH."
       switch:
@@ -401,7 +401,7 @@ places:
         condition:
           test: [{item: certificate}]
           state: [true]
-          if: "The shiny gold seal on the SSL CERTIFICATE glows with a blinding
+          if: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
                light. A deep rumble emanates from within the thick steel of the
                door before it slowly opens with a loud hiss. You step through
                the door."
@@ -418,6 +418,11 @@ places:
       sign: "The sign just says '443'"
       wall: "A massive brick wall. This thing could definitely stop a fire. It's almost
              like it's some sort of anti-fire wall. Yeah, that sounds about right."
+    actions:
+      use:
+        door:
+          action: "type"
+          command: "go south"
 
 
 # * This place is absolutely like a maze
