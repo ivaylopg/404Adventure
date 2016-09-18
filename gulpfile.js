@@ -1,0 +1,33 @@
+var gulp = require('gulp')
+    sass = require('gulp-sass'),
+    rename = require("gulp-rename"),
+    uglify = require('gulp-uglify'),
+    concat = require('gulp-concat');
+
+gulp.task('minifyLib', function() {
+  return gulp.src(['./source/textgame.js'])
+    .pipe(uglify({mangle: true}))
+    .pipe(rename(function (path) {path.extname = ".min.js"}))
+    .pipe(gulp.dest('./lib/'))
+});
+
+
+gulp.task('compileDefaultStyles', function() {
+    return gulp.src('./source/*.scss')
+        .pipe(sass({
+            'outputStyle' : 'expanded'
+        }))
+        .pipe(gulp.dest('./lib/'));
+});
+
+gulp.task('compileExampleStyles', function() {
+    return gulp.src('./example/sass/*.scss')
+        .pipe(sass({
+            'outputStyle' : 'expanded'
+        }))
+        .pipe(gulp.dest('./example/css/'));
+});
+
+gulp.task('default', ['build']);
+gulp.task('build', ['minifyLib','compileDefaultStyles']);
+gulp.task('example', ['compileExampleStyles']);
