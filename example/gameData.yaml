@@ -74,7 +74,7 @@ places:
              I've taken some of the most problematic sites offline, so hopefully
              that keeps things quiet until you find the next poor schmuck to replace
              me. You'll have to get someone over at the reduntant farm to manually
-             pull them off of the nightly backup.-Dolph"
+             pull them off of the nightly backup. - Dolph"
       pipe: "A thin steel PIPE runs along the south wall. It seems to connect the box
              above the door to another box with a large SWITCH."
       switch:
@@ -94,12 +94,10 @@ places:
           if:
             action: "goTo"
             destination: "computerPrompt"
-          else:
-            action: "text"
-            text: "You have a hard time using the TERMINAL. You spend some time
-                   trying to figure out why before you remember that things like
-                   computers only work when the power is ON. You also realize that
-                   you're standing alone in room that's totally dark. This makes you sad."
+          else: "You have a hard time using the TERMINAL. You spend some time
+                trying to figure out why before you remember that things like
+                computers only work when the power is ON. You also realize that
+                you're standing alone in room that's totally dark. This makes you sad."
         door:
           action: "type"
           command: "go south"
@@ -107,9 +105,7 @@ places:
           action: "condition"
           test: [switchBroken]
           state: [true]
-          if:
-            action: "text"
-            text: "You look at the mangled switch. You long to use it just one more time. Sadly, you cannot."
+          if: "You look at the mangled switch. You long to use it just one more time. Sadly, you cannot."
           else:
             action: "toggle"
             state: "powerOn"
@@ -132,16 +128,12 @@ places:
               else:
                 action: "setFalse"
                 state: "doorLocked"
-                doMore:
-                  action: "text"
-                  text: "The lights suddenly cut out. The TERMINAL screen goes blank.
+                doMore: "The lights suddenly cut out. The TERMINAL screen goes blank.
                          The room goes silent as the whir of the server fans slowly dies
                          down. The door releases from the magnet and slowly swings open
                          under its own weight."
       unlock:
-        door:
-          action: "text"
-          text: "Come on now! That's too easy! You're still stuck in this room."
+        door: "Come on now! That's too easy! You're still stuck in this room."
       open:
         door:
           action: "type"
@@ -151,14 +143,10 @@ places:
           action: "type"
           command: "look note"
       exit:
-        default:
-          action: "text"
-          text: "Yeah...that's kind of the point of this whole puzzle.
+        default: "Yeah...that's kind of the point of this whole puzzle.
                  But you're going to have to be more clever than that!"
       take:
-        note:
-          action: "text"
-          text: "You should probably leave that here."
+        note: "You should probably leave that here."
 
 # officeHallway
   officeHallway:
