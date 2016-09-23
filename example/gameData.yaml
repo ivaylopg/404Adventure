@@ -161,12 +161,12 @@ places:
         place: officeHallwayEast
     look:
       default:
-        - "You are in a short east/west hallway."
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "Fluorescent lighting hums overheard."
-            else: "Dim red lights near the floor barely illuminate the hallway."
+        - "You are in a short east/west hallway. "
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "Fluorescent lighting hums overheard. "
+          else: "Dim red lights near the floor barely illuminate the hallway. "
         - "There is a DOOR to the north and a WINDOW to the south."
       window: "A vast, almost endless server farm stretches out below you as far as you can
                see. Above it all is a convoluted web of pipes and tubes. \"Huh,\" you say to
@@ -193,11 +193,11 @@ places:
     look:
       default:
         - "You are at the west end of a short east/west hallway."
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "Fluorescent lighting hums overheard."
-            else: "Dim red lights near the floor barely illuminate the hallway."
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "Fluorescent lighting hums overheard. "
+          else: "Dim red lights near the floor barely illuminate the hallway. "
         - "There is a DOOR to the north and a WINDOW to the south."
       window: "A vast, almost endless server farm stretches out below you as far as you can
                see. Above it all is a convoluted web of pipes and tubes. \"Huh,\" you say to
@@ -222,11 +222,11 @@ places:
     look:
       default:
         - "You are at the east end of a short east/west hallway."
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "Fluorescent lighting hums overheard."
-            else: "Dim red lights near the floor barely illuminate the hallway."
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "Fluorescent lighting hums overheard."
+          else: "Dim red lights near the floor barely illuminate the hallway."
         - "There is a DOOR to the north and a WINDOW to the south. A STAIRCASE leads down from here."
       window: "A vast, almost endless server farm stretches out below you as far as you can
                see. Above it all is a convoluted web of pipes and tubes. \"Huh,\" you say to
@@ -258,12 +258,12 @@ places:
         - "You are in a long east/west hallway among endless rows of server
            racks, too tall to see over. \"I could get lost in here,\" you think
            to yourself, and you are correct."
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "A harsh, bright light illuminates this part of the hallway, making
-                 it hard to see where it leads farther in to the darkness."
-            else: "Dim red lights near the floor barely illuminate the hallway,
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "A harsh, bright light illuminates this part of the hallway, making
+               it hard to see where it leads farther in to the darkness."
+          else: "Dim red lights near the floor barely illuminate the hallway,
                    seemingly going on forever into the darkness."
         - "A STAIRCASE leads up from here."
     actions:
@@ -394,20 +394,24 @@ places:
       west:
         place: data7
       south:
-        place: woodsEdgeHttps
-        condition:
-          test: [{item: certificate}]
-          state: [true]
-          if:
-            action: "text"
-            text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
-                   light. A deep rumble emanates from within the thick steel of the
-                   door before it slowly opens with a loud hiss. You step through
-                   the door."
+        action: "condition"
+        test: [{item: certificate}]
+        state: [true]
+        if:
+          action: "text"
+          text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
+                 light. A deep rumble emanates from within the thick steel of the
+                 door before it slowly opens with a loud hiss. You step through
+                 the door."
+          doMore:
+            action: "setTrue"
+            state: "webPortOpen"
             doMore:
-              action: "setTrue"
-              state: "webPortOpen"
-          else: "The massive door stubbornly refuses to do much of anything. You
+              action: "clearLine"
+              doMore:
+                action: "goTo"
+                destination: woodsEdgeHttps
+        else: "The massive door stubbornly refuses to do much of anything. You
                  stare at it for a while, trasfixed, before collecting your wits
                  and trying to come up with another plan."
     look:

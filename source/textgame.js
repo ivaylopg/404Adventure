@@ -25,6 +25,7 @@
 // Look up 'self' vs 'this'
 // Generic Hints
 // random text function (For screaming engineer)
+// Fix spacing in arrays
 
 /////////////////////////
 // Setup
@@ -241,7 +242,7 @@ Game.prototype.interpretAction = function(object,breakLines) {
   // The value of the action/key can be an Array, 'Action', or String
   if (object instanceof Array) {
     var outputText = this.processArray(object);
-    if (outputText != "") {this.showText(outputText),br}
+    if (outputText != "") {this.showText(outputText,br)}
   } else if (object.action !== undefined) {
     this.doAction(object,br);
   } else if (typeof object === 'string') {
@@ -258,7 +259,7 @@ Game.prototype.doAction = function(object,breakLines) {
 
   // Teleport - instantly take player to 'destination'
   if (object.action === "goTo") {
-    this.arrive(object.destination)
+    this.arrive(object.destination);
   }
 
   // Type - act as if player has typed 'command' into game
@@ -269,6 +270,16 @@ Game.prototype.doAction = function(object,breakLines) {
   // Text - display 'text'
   else if (object.action === "text") {
     this.showText(object.text,br);
+  }
+
+  // Add a line break
+  else if (object.action === "breakLine") {
+    this.showText("",true);
+  }
+
+  // Add a clear line
+  else if (object.action === "clearLine") {
+    this.showText("<br>",true);
   }
 
   // Toggle - toggle value of 'state'
@@ -397,6 +408,7 @@ Game.prototype.arrive = function(destination, willShowText) {
 
     if (willShowText === true || willShowText === undefined) {
       this.processInput("look");
+      //this.interpretAction(this.player.position.look.default,true);
     }
   }
 }
