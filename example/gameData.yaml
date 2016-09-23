@@ -38,23 +38,25 @@ places:
     objects: []
     directions:
       south:
-        place: officeHallway
-        condition:
-          test: [doorLocked]
-          state: [false]
-          else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
+        action: "condition"
+        test: [doorLocked]
+        state: [false]
+        if:
+          action: "goTo"
+          destination: officeHallway
+        else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
     look:
       default:
         - "You stand at a COMPUTER TERMINAL. There is a NOTE taped to the screen.
            The room around you is windowless, dark "
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "and full of loudly humming server racks. Bright light barely
-                 streams under the crack in the only DOOR, to the south."
-            else: "and full of dormant server racks. You can barely make out a
-                   faint redish light coming through a crack under the only DOOR,
-                   to the south."
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "and full of loudly humming server racks. Bright light barely
+               streams under the crack in the only DOOR, to the south."
+          else: "and full of dormant server racks. You can barely make out a
+                 faint redish light coming through a crack under the only DOOR,
+                 to the south."
         - "A metal PIPE runs along the wall from a box above the door."
       computer/terminal: "\"It's a UNIX System...I know this,\" you think to yourself.
                           Although you're wrong. It's actually linux, but hey, close
@@ -77,19 +79,20 @@ places:
              above the door to another box with a large SWITCH."
       switch:
         - "It's a big industrial SWITCH attached to a humming box."
-        - condition:
-            test: [powerOn]
-            state: [true]
-            if: "It is in the ON position. "
-            else: "It is in the OFF position. "
+        - action: "condition"
+          test: [powerOn]
+          state: [true]
+          if: "It is in the ON position. "
+          else: "It is in the OFF position. "
         - "Metal pipe runs along the wall to another box above the DOOR."
     actions:
       use:
         computer/terminal:
-          action: "boolean"
-          test: "powerOn"
+          action: "condition"
+          test: [powerOn]
+          state: [true]
           if:
-            action: "teleport"
+            action: "goTo"
             destination: "computerPrompt"
           else:
             action: "text"
@@ -101,8 +104,9 @@ places:
           action: "type"
           command: "go south"
         switch:
-          action: "boolean"
-          test: "switchBroken"
+          action: "condition"
+          test: [switchBroken]
+          state: [true]
           if:
             action: "text"
             text: "You look at the mangled switch. You long to use it just one more time. Sadly, you cannot."
@@ -110,8 +114,9 @@ places:
             action: "toggle"
             state: "powerOn"
             doMore:
-              action: "boolean"
-              test: "powerOn"
+              action: "condition"
+              test: [powerOn]
+              state: [true]
               if:
                 action: "text"
                 text: "With a loud CRACK the switch breaks off in your hand. The lights
@@ -515,7 +520,7 @@ places:
 #           action: "boolean"
 #           test: "powerOn"
 #           if:
-#             action: "teleport"
+#             action: "goTo"
 #             destination: "computerPrompt"
 #           else:
 #             action: "text"

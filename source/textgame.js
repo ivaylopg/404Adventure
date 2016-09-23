@@ -127,13 +127,6 @@ Game.prototype.processInput = function(internalInput) {
   // the program could pass 'input' here internally
   var newText = internalInput || this.input.text();
   if (newText !== "") {
-    // if the input came directly from the user, clear
-    // the field and count it as a 'move';
-    if (internalInput === undefined) {
-      this.player.moves += 1;
-      this.input.text('');
-      this.showText("> " + newText);
-    }
     var parts = newText.toLowerCase().trim().split(" ");
     // trim space from individual elements:
     for (var i=0, l=parts.length; i<l; i++) {
@@ -141,11 +134,23 @@ Game.prototype.processInput = function(internalInput) {
     }
     // clear empty or undefined elements:
     parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
-    this.doAction(parts);
+
+    // if the input came directly from the user, clear
+    // the field and count it as a 'move';
+    if (internalInput === undefined) {
+      // Except DON'T count it as a move if the move
+      // was to show the score...
+      if (parts[0] !== 'score') {
+        this.player.moves += 1;
+      }
+      this.input.text('');
+      this.showText("> " + newText + "<br>",true);
+    }
+    this.interpretInput(parts);
   }
 }
 
-Game.prototype.doAction = function(parts) {
+Game.prototype.interpretInput = function(parts) {
   if (parts.length < 1) {
     return
   }
@@ -161,20 +166,11 @@ Game.prototype.doAction = function(parts) {
 
   // HELP
   else if (command === "help") {
-    var value =this.gameData.help;
-    if (value instanceof Array) {
-      var outputText = this.outputFromArray(value);
-      if (outputText != "") {this.showText(outputText)}
-    } else {
-      this.showText(this.showText(this.gameData.help));
-    }
+    this.interpretAction(this.gameData.help);
   }
 
   // SHOW SCORE
   else if (command === "score") {
-    // This is clunky, but for now this is where we keep
-    // the 'score' command from counting as a move.
-    this.player.moves -= 1
     this.showScore();
   }
 
@@ -235,6 +231,119 @@ Game.prototype.doAction = function(parts) {
   }
 }
 
+Game.prototype.interpretAction = function(object,breakLines) {
+  if (object === undefined) {return};
+  var br = false;
+  if (breakLines === true) {
+    br = true;
+  }
+
+  // The value of the action/key can be an Array, 'Action', or String
+  if (object instanceof Array) {
+    var outputText = this.processArray(object);
+    if (outputText != "") {this.showText(outputText),br}
+  } else if (object.action !== undefined) {
+    this.doAction(object,br);
+  } else if (typeof object === 'string') {
+    this.showText(object,br);
+  }
+}
+
+Game.prototype.doAction = function(object,breakLines) {
+  if (object === undefined) {return};
+  var br = false;
+  if (breakLines === true) {
+    br = true;
+  }
+
+  // Teleport - instantly take player to 'destination'
+  if (object.action === "goTo") {
+    this.arrive(object.destination)
+  }
+
+  // Type - act as if player has typed 'command' into game
+  else if (object.action === "type") {
+    this.processInput(object.command);
+  }
+
+  // Text - display 'text'
+  else if (object.action === "text") {
+    this.showText(object.text,br);
+  }
+
+  // Toggle - toggle value of 'state'
+  else if (object.action === "toggle") {
+    this.updateState(object.state,"toggle");
+  }
+
+  // Set state to 'false'
+  else if (object.action === "setFalse") {
+    this.updateState(object.state,false)
+  }
+
+  // Set state to 'true'
+  else if (object.action === "setTrue") {
+    this.updateState(object.state,true)
+  }
+
+  // Check the status of a state
+  else if (object.action === "condition") {
+    var state = this.evaluateCondition(object);
+    if (state !== undefined) {
+      if (state) {
+        this.interpretAction(object.if,br);
+      } else {
+        this.interpretAction(object.else,br);
+      }
+    }
+  }
+
+  // Update Achievement
+  else if (object.action === "achievement") {
+    if (object.description !== undefined) {
+      this.showText('Achievement unlocked: ' + object.description,true,"highlight2");
+    }
+
+    if (object.points !== undefined) {
+      this.player.score += object.points;
+      this.showScore();
+    }
+
+  }
+
+  // Modify Score
+  else if (object.action === "score") {
+    if (object.text !== undefined) {
+      this.showText(object.text,true,"highlight2");
+    }
+
+    if (object.points !== undefined) {
+      this.player.score += object.points;
+      this.showScore();
+    }
+  }
+
+  //////////
+
+  // chain actions together
+  if (object.doMore !== undefined) {
+    this.interpretAction(object.doMore,br);
+  }
+}
+
+
+Game.prototype.processArray = function(array) {
+  if (array instanceof Array === false) {return};
+  for (var i=0, l=array.length; i<l; i++) {
+    this.interpretAction(array[i],false);
+  }
+}
+
+
+
+
+
+
 Game.prototype.goSomewhere = function(parts) {
   var direction = "";
   if (parts[0] === "go" && parts.length <= 1) {
@@ -253,32 +362,11 @@ Game.prototype.goSomewhere = function(parts) {
 
   if (this.player.position !== undefined) {
     // this.showText(direction);
-    if (this.player.position.directions[direction] !== undefined &&
-        this.player.position.directions[direction].action !== undefined) {
-      this.doCustomAction(this.player.position.directions[direction]);
-    } else if (this.player.position.directions[direction] !== undefined) {
-      var destination = this.player.position.directions[direction];
-      if (destination.condition !== undefined) {
-        if (this.evaluateCondition(destination.condition)) {
-          if (destination.condition.if !== undefined) {
-            if (destination.condition.if.action !== undefined) {
-              this.doCustomAction(destination.condition.if)
-            } else {
-              this.showText(destination.condition.if);
-            }
-          }
-          this.arrive(destination.place)
-        } else {
-          if (destination.condition.else !== undefined) {
-            if (destination.condition.else.action !== undefined) {
-              this.doCustomAction(destination.condition.else)
-            } else {
-              this.showText(destination.condition.else);
-            }
-          }
-        }
+    if (this.player.position.directions[direction] !== undefined) {
+      if (this.player.position.directions[direction].action !== undefined) {
+        this.interpretAction(this.player.position.directions[direction]);
       } else {
-        this.arrive(destination.place)
+        this.arrive(this.player.position.directions[direction].place);
       }
     } else {
       this.showText("You can't go that way");
@@ -324,7 +412,7 @@ Game.prototype.lookAt = function(parts) {
 
   // treat "look around" same as "look"
   else if (parts.length === 2 && parts[1] === "around") {
-    return;
+    key = "default";
   }
 
   // "look at" needs an object
@@ -355,48 +443,13 @@ Game.prototype.lookAt = function(parts) {
     this.showText("You don't see that here...are you sure you're not seeing things?")
   } else {
     var value = this.player.position.look[key];
-
-    // This is wrong....Should be other way around.
-    // if (value === undefined && key === "default") {
-    //   value = this.player.position.intro;
-    // }
-
-    if (value instanceof Array) {
-      var outputText = this.outputFromArray(value);
-      if (outputText != "") {this.showText(outputText)}
-    } else {
-      this.showText(this.parseLookAtObject(value));
-    }
-
+    this.interpretAction(value);
     if (key === "default") {
       for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
         this.showText("There is " + this.player.objectStates[this.player.positionString].objects[i].toUpperCase() + " here.",false);
       }
     }
   }
-}
-
-Game.prototype.parseLookAtObject = function(inObject) {
-  var outputText = ""
-  var value = inObject;
-  if (typeof value === 'object' && value.condition !== undefined) {
-    if (this.evaluateCondition(value.condition)) {
-      outputText += value.condition.if || "";
-    } else {
-      outputText += value.condition.else || ""
-    }
-  } else if (typeof value === 'object' && value.findObject !== undefined) {
-    if (this.findObject(value.findObject.object)) {
-      outputText = value.findObject.if || "";
-    } else {
-      outputText = value.findObject.else || "";
-    }
-  } else {
-    outputText += value;
-  }
-
-  outputText += " ";
-  return outputText;
 }
 
 Game.prototype.parseCustomAction = function(parts) {
@@ -408,12 +461,11 @@ Game.prototype.parseCustomAction = function(parts) {
     customAction = this.player.position.actions[parts[0]]
   }
 
-  // one-word actions should look for 'default' key
-
   var key = parts[1] ? this.matchKey(parts[1], customAction) : ""
   var result;
 
   if (parts.length == 1) {
+    // one-word actions should look for 'default' key, if it exists
     if (customAction["default"] === undefined) {
       this.showText("What are you trying to " + parts[0] + "?");
     } else {
@@ -426,92 +478,10 @@ Game.prototype.parseCustomAction = function(parts) {
   }
 
   if (result === undefined) {return};
-  this.doCustomAction(result);
+  //this.doAction(result);
+  this.interpretAction(result);
 }
 
-Game.prototype.doCustomAction = function(object) {
-  if (object === undefined) {return}
-
-  // Teleport - instantly take player to 'destination'
-  if (object.action === "teleport") {
-    this.arrive(object.destination)
-  }
-
-  // Type - act as if player has typed 'command' into game
-  else if (object.action === "type") {
-    this.processInput(object.command);
-  }
-
-  // Text - display 'text'
-  else if (object.action === "text") {
-    this.showText(object.text);
-  }
-
-  // Toggle - toggle value of 'state'
-  else if (object.action === "toggle") {
-    this.updateState(object.state,"toggle");
-  }
-
-  // Set state to 'false'
-  else if (object.action === "setFalse") {
-    this.updateState(object.state,false)
-  }
-
-  // Set state to 'true'
-  else if (object.action === "setTrue") {
-    this.updateState(object.state,true)
-  }
-
-  // Check the status of a state
-  else if (object.action === "boolean") {
-    var state = this.checkState(object.test);
-
-    if (state !== undefined) {
-      var value;
-      if (state) {
-        value = object.if;
-      } else {
-        value = object.else;
-      }
-
-      if (value !== undefined) {
-        this.doCustomAction(value)
-      }
-    }
-  }
-
-  // Update Achievement
-  else if (object.action === "achievement") {
-    if (object.description !== undefined) {
-      this.showText('Achievement unlocked: ' + object.description,true,"highlight2");
-    }
-
-    if (object.points !== undefined) {
-      this.player.score += object.points;
-      this.showScore();
-    }
-
-  }
-
-  // Modify Score
-  else if (object.action === "score") {
-    if (object.text !== undefined) {
-      this.showText(object.text,true,"highlight2");
-    }
-
-    if (object.points !== undefined) {
-      this.player.score += object.points;
-      this.showScore();
-    }
-  }
-
-  //////////
-
-  // chain actions together
-  if (object.doMore !== undefined) {
-    this.doCustomAction(object.doMore);
-  }
-}
 
 Game.prototype.findObject = function(object) {
   for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
@@ -539,7 +509,7 @@ Game.prototype.takeObject = function(parts) {
     } else if (this.player.position.actions !== undefined && this.player.position.actions["take"] !== undefined) {
       var key = this.matchKey(parts[1], this.player.position.actions["take"]);
       if (this.player.position.actions["take"][key] !== undefined) {
-        this.doCustomAction(this.player.position.actions["take"][key])
+        this.interpretAction(this.player.position.actions["take"][key])
       } else {
         this.showText("You don't see that here...are you sure you're not seeing things?");
       }
@@ -574,7 +544,7 @@ Game.prototype.specialTake = function(object) {
   if (this.player.objectStates[this.player.positionString].specialTake === undefined) { return false }
   for (var i=0, l=this.player.objectStates[this.player.positionString].specialTake.length; i<l; i++) {
     if (object.indexOf(this.player.objectStates[this.player.positionString].specialTake[i].object) !== -1) {
-      this.doCustomAction(this.player.objectStates[this.player.positionString].specialTake[i]);
+      this.interpretAction(this.player.objectStates[this.player.positionString].specialTake[i]);
       isSpecial = true;
       this.player.objectStates[this.player.positionString].specialTake[i].object = 0;
     }
@@ -587,14 +557,14 @@ Game.prototype.specialDrop = function(object) {
   if (this.player.objectStates[this.player.positionString].specialDrop === undefined) { return false }
   for (var i=0, l=this.player.objectStates[this.player.positionString].specialDrop.length; i<l; i++) {
     if (object.indexOf(this.player.objectStates[this.player.positionString].specialDrop[i].object) !== -1) {
-      this.doCustomAction(this.player.objectStates[this.player.positionString].specialDrop[i]);
+      this.interpretAction(this.player.objectStates[this.player.positionString].specialDrop[i]);
       isSpecial = true;
       this.player.objectStates[this.player.positionString].specialDrop[i].object = 0;
     }
   }
   return isSpecial;
 }
-////
+/////////////////////////////////////////////////////////////////////////////////////////
 
 Game.prototype.saveGame = function() {
   this.showText("Will Save Game")
@@ -615,16 +585,16 @@ Game.prototype.focus = function () {
   this.input.focus();
 }
 
-Game.prototype.checkState = function(stateToCheck) {
-  if (stateToCheck === undefined) {return undefined}
+// Game.prototype.checkState = function(stateToCheck) {
+//   if (stateToCheck === undefined) {return undefined}
 
-  //var value = this.player.position.states[stateToCheck]
-  var value = this.player.roomStates[this.player.positionString][stateToCheck]
-  if (value === undefined) {
-    value = this.gameData.states[stateToCheck];
-  }
-  return value;
-}
+//   //var value = this.player.position.states[stateToCheck]
+//   var value = this.player.roomStates[this.player.positionString][stateToCheck]
+//   if (value === undefined) {
+//     value = this.gameData.states[stateToCheck];
+//   }
+//   return value;
+// }
 
 Game.prototype.updateState = function(stateToChange,newStatus) {
   if (stateToChange === undefined) {return undefined}
@@ -742,15 +712,6 @@ Game.prototype.evaluateCondition = function(condition) {
   else return false;
 }
 
-Game.prototype.outputFromArray = function(array) {
-  if (array instanceof Array === false) {return};
-  var outputText = ""
-  for (var i=0, l=array.length; i<l; i++) {
-    outputText += this.parseLookAtObject(array[i])
-  }
-  return outputText;
-}
-
 Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
   var object = "";
   var index = -1;
@@ -783,7 +744,7 @@ Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
 Game.prototype.showText = function(text,linebreak,style) {
   if (text === undefined) {return};
 
-  if (linebreak === undefined || linebreak === true) {
+  if (linebreak === true) {
     this.output.append($("<br>"));
   }
 
