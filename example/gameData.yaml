@@ -364,6 +364,8 @@ places:
         place: data2
       southwest:
         place: data4
+      southeast:
+        place: data10
     look:
       default: "You are among the server racks. This place is kind of like a maze."
 
@@ -382,6 +384,8 @@ places:
         place: data8
       east:
         place: data4
+      southeast:
+        place: data10
     look:
       default: "You are among the server racks. This place is a bit like a maze."
 
@@ -394,25 +398,30 @@ places:
     directions:
       north:
         place: data8
-      east:
-        place: data10
+      west:
+        place: data7
       south:
         place: woodsEdgeHttps
         condition:
           test: [{item: certificate}]
           state: [true]
-          if: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
-               light. A deep rumble emanates from within the thick steel of the
-               door before it slowly opens with a loud hiss. You step through
-               the door."
+          if:
+            action: "text"
+            text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
+                   light. A deep rumble emanates from within the thick steel of the
+                   door before it slowly opens with a loud hiss. You step through
+                   the door."
+            doMore:
+              action: "setTrue"
+              state: "webPortOpen"
           else: "The massive door stubbornly refuses to do much of anything. You
                  stare at it for a while, trasfixed, before collecting your wits
                  and trying to come up with another plan."
     look:
       default:
         - "You are among the server racks. This place is a bit like a maze."
-        - "In front of you to the south is a massive brick WALL extending to the east.
-           There is a heavy metal door in the wall with a SIGN above it."
+        - "In front of you to the south is a massive brick WALL. There is a heavy metal
+           door in the wall with a SIGN above it."
       door: "Another one of those thick steel security doors. Very solid. There doesn't
              seem to be any handle or mechanism that would let you even try to open it."
       sign: "The sign just says '443'"
@@ -424,6 +433,39 @@ places:
           action: "type"
           command: "go south"
 
+# Data10
+  data10:
+    states: {}
+    objects: []
+    directions:
+      west:
+        place: data8
+      south:
+        place: woodsEdgeHttp
+    look:
+      default:
+        - "You are among the server racks. This place is absolutely like a maze."
+        - "In front of you to the south is a massive brick WALL. There is an open door
+           in the wall with a SIGN above it."
+      door: "A light, wooden door sits propped open with a doorstop."
+      sign: "The sign just says '80'"
+      wall: "A massive brick wall. This thing could definitely stop a fire. It's almost
+             like it's some sort of anti-fire wall. Yeah, that sounds about right."
+    actions:
+      use:
+        door:
+          action: "type"
+          command: "go south"
+
+# woodsEdgeHttps
+  woodsEdgeHttps:
+    states: {}
+    objects: []
+    directions:
+      north:
+        place: data9
+    look:
+      default: "Outside. Bright Sun"
 
 # * This place is absolutely like a maze
 # * This place is definitely a maze

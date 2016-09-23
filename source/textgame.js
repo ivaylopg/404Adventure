@@ -22,7 +22,6 @@
 
 
 // TODO - move array text logic from LookAt and Help to showtext()
-// Add number of moves to score
 // Look up 'self' vs 'this'
 // Generic Hints
 // random text function (For screaming engineer)
@@ -261,10 +260,22 @@ Game.prototype.goSomewhere = function(parts) {
       var destination = this.player.position.directions[direction];
       if (destination.condition !== undefined) {
         if (this.evaluateCondition(destination.condition)) {
-          this.showText(destination.condition.if);
+          if (destination.condition.if !== undefined) {
+            if (destination.condition.if.action !== undefined) {
+              this.doCustomAction(destination.condition.if)
+            } else {
+              this.showText(destination.condition.if);
+            }
+          }
           this.arrive(destination.place)
         } else {
-          this.showText(destination.condition.else);
+          if (destination.condition.else !== undefined) {
+            if (destination.condition.else.action !== undefined) {
+              this.doCustomAction(destination.condition.else)
+            } else {
+              this.showText(destination.condition.else);
+            }
+          }
         }
       } else {
         this.arrive(destination.place)
@@ -525,7 +536,7 @@ Game.prototype.takeObject = function(parts) {
       if (!this.specialTake(result.object)) {
         this.showText("You picked up " + result.object + ".");
       }
-    } else if (this.player.position.actions["take"] !== undefined) {
+    } else if (this.player.position.actions !== undefined && this.player.position.actions["take"] !== undefined) {
       var key = this.matchKey(parts[1], this.player.position.actions["take"]);
       if (this.player.position.actions["take"][key] !== undefined) {
         this.doCustomAction(this.player.position.actions["take"][key])
