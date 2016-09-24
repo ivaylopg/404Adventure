@@ -1,8 +1,10 @@
-var gulp = require('gulp')
+/* global require */
+
+var gulp = require('gulp'),
     sass = require('gulp-sass'),
     rename = require("gulp-rename"),
     uglify = require('gulp-uglify'),
-    concat = require('gulp-concat'),
+    //concat = require('gulp-concat'),
     exec = require('child_process').exec;
 
 gulp.task('minifyLib', function() {
