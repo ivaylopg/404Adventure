@@ -24,7 +24,6 @@
 // TODO - move array text logic from LookAt and Help to showtext()
 // Look up 'self' vs 'this'
 // Generic Hints
-// random text function (For screaming engineer)
 // Fix spacing in arrays
 
 /////////////////////////
@@ -40,16 +39,15 @@ var Game = function(gameData, gameContainer) {
 Game.prototype.setup = function(container) {
 
   // keyword 'this' gets re-scoped in document.addEventListener(),
-  // so we store the reference to the class instance here for use later
-  var gameInstance = this;
+  var self = this;
 
-  gameInstance.possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
+  self.possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
 
   // abbreviations of corresponding index in directions array
-  gameInstance.abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
+  self.abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
 
   // object to store player state
-  gameInstance.player = {
+  self.player = {
     score: 0,
     moves: 0,
     inventory: [],
@@ -62,21 +60,21 @@ Game.prototype.setup = function(container) {
 
   // Create the input box and game history inside the element with the ID specified by the user.
   // Defaults to "#theGame" if no element is provided or if it the ID cannot be found in the DOM.
-  //gameInstance.container = $(container).length > 0 && $(container) || $("#theGame");
-  gameInstance.container = document.getElementById(container) || document.getElementById("theGame");
+  //self.container = $(container).length > 0 && $(container) || $("#theGame");
+  self.container = document.getElementById(container) || document.getElementById("theGame");
 
   // Double-check that the container could be found. If not, throw error
-  if (gameInstance.container === null || gameInstance.container === undefined) {
+  if (self.container === null || self.container === undefined) {
     console.error("Error creating game DOM");
     return;
   }
-  //gameInstance.container.first().html('<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>');
-  gameInstance.container.innerHTML = '<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>';
-  //gameInstance.input = $("#input");
-  //gameInstance.output = $("#history");
+  //self.container.first().html('<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>');
+  self.container.innerHTML = '<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>';
+  //self.input = $("#input");
+  //self.output = $("#history");
 
-  gameInstance.input = document.getElementById("input");
-  gameInstance.output = document.getElementById("history");
+  self.input = document.getElementById("input");
+  self.output = document.getElementById("history");
 
   try {
    // add a keypress listener to the page to register ENTER and RETURN
@@ -85,8 +83,8 @@ Game.prototype.setup = function(container) {
         e.preventDefault();
 
         // this is technically the only place we *have* to
-        // use 'gameInstance' instead of 'this'
-        gameInstance.processInput();
+        // use 'self' instead of 'this'
+        self.processInput();
       }
     });
     document.addEventListener('keydown', function(e) {
@@ -96,14 +94,14 @@ Game.prototype.setup = function(container) {
     });
 
     // add a click listener to the game DIV to focus text input
-    //gameInstance.container[0].addEventListener('click', function() {
-    gameInstance.container.addEventListener('click', function() {
-      gameInstance.focus();
+    //self.container[0].addEventListener('click', function() {
+    self.container.addEventListener('click', function() {
+      self.focus();
     });
 
-    //if (gameInstance.input.length && gameInstance.output.length) {
-    if (gameInstance.input !== null && gameInstance.output !== null) {
-      gameInstance.startGame();
+    //if (self.input.length && self.output.length) {
+    if (self.input !== null && self.output !== null) {
+      self.startGame();
       return;
     }
   }
@@ -115,8 +113,8 @@ Game.prototype.setup = function(container) {
   console.error("Error creating game DOM");
 
   // Destroy any leftover game setup
-  //gameInstance.container.first().html('');
-  gameInstance.container.innerHTML = null;
+  //self.container.first().html('');
+  self.container.innerHTML = null;
 }
 
 Game.prototype.startGame = function() {
@@ -366,7 +364,7 @@ Game.prototype.doAction = function(object,breakLines) {
   // Update Achievement
   else if (object.action === "achievement") {
     if (object.description !== undefined) {
-      this.showText('Achievement unlocked: ' + object.description,true,"highlight2");
+      this.showText('Achievement unlocked: ' + object.description + "<br>",true,"highlight2");
       this.player.achievements.push(object.description);
     }
 
@@ -416,11 +414,24 @@ Game.prototype.saveGame = function() {
 }
 
 Game.prototype.loadGame = function(parts) {
-  this.showText("Will Load Game")
-  if (parts.length > 1) {
-    var data = window.base32.decode(parts[1])
-    data = JSON.parse(data)
-    console.log(data)
+  //this.showText("Will Load Game")
+  if (parts.length <= 1) {
+    this.showtext("Please paste-in the data code");
+  } else {
+      try {
+        var data = window.base32.decode(parts[1])
+        data = JSON.parse(data)
+
+        if (data.positionString !== undefined && data.score !== undefined) {
+          this.player = data;
+          this.clearHistory();
+          this.arrive(this.player.positionString,true);
+        } else {
+          this.showText("Error loading data.",false,'highlight1');
+        }
+      } catch (e) {
+        this.showText("Error loading data.",false,'highlight1');
+      }
   }
 }
 
@@ -828,8 +839,13 @@ Game.prototype.clear = function() {
   this.input.innerHTML = "";
 }
 
+Game.prototype.clearHistory = function() {
+  //this.input.text("");
+  this.output.innerHTML = "";
+}
+
 Game.prototype.showScore = function() {
-  this.showText('Score: ' + this.player.score + " points after " + this.player.moves + " moves.",true,"highlight1");
+  this.showText('Score: ' + this.player.score + " points after " + this.player.moves + " moves.",false,"highlight1");
 }
 
 Game.prototype.listInventory = function() {
