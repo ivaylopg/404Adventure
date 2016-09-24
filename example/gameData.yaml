@@ -147,6 +147,10 @@ places:
                  But you're going to have to be more clever than that!"
       take:
         note: "You should probably leave that here."
+      event:
+        default:
+          action: "emitEvent"
+          detail: foo
 
 # officeHallway
   officeHallway:
@@ -183,11 +187,14 @@ places:
     objects: []
     directions:
       north:
-        action: "text"
-        text: "You crack the door and peek into a windowless office. A pale engineer
-               looks up from the green glow of his terminal and rubs his eyes. He does not
-               recognize you. \"Emacs is better than Vim!\" He screams. \"Let me show y-\"
-               You quickly close the door. You are back in the hallway."
+        - "You crack the door and peek into a windowless office. A pale engineer
+           looks up from the green glow of his terminal and rubs his eyes. He does not
+           recognize you. "
+        - action: "random"
+          choices:
+            - "\"Emacs is better than Vim!\" He screams. \"Let me show y-\" "
+            - "\"Switching to Node was a mistake!\" He screams. \"If we had stayed wit PHP we'd b-\""
+        - "You quickly close the door. You are back in the hallway."
       east:
         place: officeHallway
     look:

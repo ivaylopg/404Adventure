@@ -244,6 +244,36 @@ Game.prototype.interpretInput = function(parts) {
   }
 }
 
+Game.prototype.parseCustomAction = function(parts) {
+  var customAction;
+  if (this.player.position.actions[parts[0]] === undefined) {
+    // There is no matching action
+    return;
+  } else {
+    customAction = this.player.position.actions[parts[0]]
+  }
+
+  var key = parts[1] ? this.matchKey(parts[1], customAction) : ""
+  var result;
+
+  if (parts.length == 1) {
+    // one-word actions should look for 'default' key, if it exists
+    if (customAction["default"] === undefined) {
+      this.showText("What are you trying to " + parts[0] + "?");
+    } else {
+      result = customAction["default"]
+    }
+  } else if (key === "" || customAction[key] === undefined) {
+    this.showText("I don't think you can do that here...")
+  } else {
+    result = customAction[key]
+  }
+
+  if (result === undefined) {return}
+  //this.doAction(result);
+  this.interpretAction(result);
+}
+
 Game.prototype.interpretAction = function(object,breakLines) {
   if (object === undefined) {return}
   var br = false;
@@ -269,17 +299,17 @@ Game.prototype.doAction = function(object,breakLines) {
     br = true;
   }
 
-  // Teleport - instantly take player to 'destination'
+  // Go To - instantly take player to 'destination'
   if (object.action === "goTo") {
     this.arrive(object.destination);
   }
 
-  // Type - act as if player has typed 'command' into game
+  // Type - act as if player has typed a command into the game
   else if (object.action === "type") {
     this.processInput(object.command);
   }
 
-  // Text - display 'text'
+  // Text - display text
   else if (object.action === "text") {
     this.showText(object.text,br);
   }
@@ -292,6 +322,11 @@ Game.prototype.doAction = function(object,breakLines) {
   // Add a clear line
   else if (object.action === "clearLine") {
     this.showText("<br>",true);
+  }
+
+  // Choose Random
+  else if (object.action === "random") {
+    this.interpretAction(this.chooseRandomFromArray(object.choices));
   }
 
   // Toggle - toggle value of 'state'
@@ -319,6 +354,11 @@ Game.prototype.doAction = function(object,breakLines) {
         this.interpretAction(object.else,br);
       }
     }
+  }
+
+  // Emit event
+  else if (object.action === "emitEvent") {
+    this.emitEvent(object.detail);
   }
 
   // Update Achievement
@@ -354,7 +394,6 @@ Game.prototype.doAction = function(object,breakLines) {
   }
 }
 
-
 Game.prototype.processArray = function(array) {
   if (array instanceof Array === false) {return}
   for (var i=0, l=array.length; i<l; i++) {
@@ -362,10 +401,20 @@ Game.prototype.processArray = function(array) {
   }
 }
 
+Game.prototype.saveGame = function() {
+  this.showText("Will Save Game")
+  var saveData = this.player;
+  saveData.position = null;
+  console.log(window.btoa(JSON.stringify(saveData)));
+}
+
+Game.prototype.loadGame = function(parts) {
+  this.showText("Will Load Game")
+}
 
 
-
-
+/////////////////////////
+// Verbs
 
 Game.prototype.goSomewhere = function(parts) {
   var direction = "";
@@ -386,10 +435,10 @@ Game.prototype.goSomewhere = function(parts) {
   if (this.player.position !== undefined) {
     // this.showText(direction);
     if (this.player.position.directions[direction] !== undefined) {
-      if (this.player.position.directions[direction].action !== undefined) {
-        this.interpretAction(this.player.position.directions[direction]);
-      } else {
+      if (this.player.position.directions[direction].place !== undefined) {
         this.arrive(this.player.position.directions[direction].place);
+      } else {
+        this.interpretAction(this.player.position.directions[direction]);
       }
     } else {
       this.showText("You can't go that way");
@@ -476,47 +525,6 @@ Game.prototype.lookAt = function(parts) {
   }
 }
 
-Game.prototype.parseCustomAction = function(parts) {
-  var customAction;
-  if (this.player.position.actions[parts[0]] === undefined) {
-    // There is no matching action
-    return;
-  } else {
-    customAction = this.player.position.actions[parts[0]]
-  }
-
-  var key = parts[1] ? this.matchKey(parts[1], customAction) : ""
-  var result;
-
-  if (parts.length == 1) {
-    // one-word actions should look for 'default' key, if it exists
-    if (customAction["default"] === undefined) {
-      this.showText("What are you trying to " + parts[0] + "?");
-    } else {
-      result = customAction["default"]
-    }
-  } else if (key === "" || customAction[key] === undefined) {
-    this.showText("I don't think you can do that here...")
-  } else {
-    result = customAction[key]
-  }
-
-  if (result === undefined) {return}
-  //this.doAction(result);
-  this.interpretAction(result);
-}
-
-
-Game.prototype.findObject = function(object) {
-  for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
-    if (this.player.objectStates[this.player.positionString].objects[i].indexOf(object) !== -1) {
-      return true;
-    }
-  }
-  return false;
-  //return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
-}
-
 Game.prototype.takeObject = function(parts) {
   if (parts.length === 1) {
     this.showText("What do you want to take?")
@@ -561,8 +569,7 @@ Game.prototype.dropObject = function(parts) {
   }
 }
 
-
-// Repeated functions... TBD combine these while maintaining direct access to player data
+// Repeated functions... To Do: combine these while maintaining direct access to player data
 Game.prototype.specialTake = function(object) {
   var isSpecial = false;
   if (this.player.objectStates[this.player.positionString].specialTake === undefined) { return false }
@@ -590,16 +597,6 @@ Game.prototype.specialDrop = function(object) {
 }
 /////////////////////////////////////////////////////////////////////////////////////////
 
-Game.prototype.saveGame = function() {
-  this.showText("Will Save Game")
-  var saveData = this.player;
-  saveData.position = null;
-  console.log(window.btoa(JSON.stringify(saveData)));
-}
-
-Game.prototype.loadGame = function(parts) {
-  this.showText("Will Load Game")
-}
 
 
 /////////////////////////
@@ -609,16 +606,15 @@ Game.prototype.focus = function () {
   this.input.focus();
 }
 
-// Game.prototype.checkState = function(stateToCheck) {
-//   if (stateToCheck === undefined) {return undefined}
-
-//   //var value = this.player.position.states[stateToCheck]
-//   var value = this.player.roomStates[this.player.positionString][stateToCheck]
-//   if (value === undefined) {
-//     value = this.gameData.states[stateToCheck];
-//   }
-//   return value;
-// }
+Game.prototype.findObject = function(object) {
+  for (var i=0, l=this.player.objectStates[this.player.positionString].objects.length; i<l; i++) {
+    if (this.player.objectStates[this.player.positionString].objects[i].indexOf(object) !== -1) {
+      return true;
+    }
+  }
+  return false;
+  //return this.player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
+}
 
 Game.prototype.updateState = function(stateToChange,newStatus) {
   if (stateToChange === undefined) {return undefined}
@@ -761,6 +757,19 @@ Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
   }
 }
 
+Game.prototype.chooseRandomFromArray = function(inputArray) {
+  if (inputArray instanceof Array === false) {return}
+  var index = Math.floor(Math.random() * (inputArray.length));
+  return inputArray[index];
+}
+
+Game.prototype.emitEvent = function(detail) {
+  var event = new CustomEvent("gameEvent", {
+    detail: detail
+  });
+  window.dispatchEvent(event);
+}
+
 
 /////////////////////////
 // Manage Output
@@ -837,3 +846,6 @@ Game.prototype.listInventory = function() {
 
 // Array IndexOf
 Array.prototype.indexOf||(Array.prototype.indexOf=function(a,b){var c;if(null==this)throw new TypeError('"this" is null or not defined');var d=Object(this),e=d.length>>>0;if(0===e)return-1;if(c=+b||0,1/0===Math.abs(c)&&(c=0),c>=e)return-1;for(c=Math.max(0<=c?c:e-Math.abs(c),0);c<e;){if(c in d&&d[c]===a)return c;c++}return-1});
+
+// Custom Events
+!function(){function a(a,b){b=b||{bubbles:!1,cancelable:!1,detail:void 0};var c=document.createEvent("CustomEvent");return c.initCustomEvent(a,b.bubbles,b.cancelable,b.detail),c}return"function"!=typeof window.CustomEvent&&(a.prototype=window.Event.prototype,void(window.CustomEvent=a))}();
