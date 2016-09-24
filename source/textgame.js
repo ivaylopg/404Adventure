@@ -59,18 +59,24 @@ Game.prototype.setup = function(container) {
     roomStates: {}
   }
 
+
   // Create the input box and game history inside the element with the ID specified by the user.
   // Defaults to "#theGame" if no element is provided or if it the ID cannot be found in the DOM.
-  gameInstance.container = $(container).length > 0 && $(container) || $("#theGame");
+  //gameInstance.container = $(container).length > 0 && $(container) || $("#theGame");
+  gameInstance.container = document.getElementById(container) || document.getElementById("theGame");
 
   // Double-check that the container could be found. If not, throw error
-  if (!gameInstance.container.length) {
+  if (gameInstance.container === null || gameInstance.container === undefined) {
     console.error("Error creating game DOM");
     return;
   }
-  gameInstance.container.first().html('<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>');
-  gameInstance.input = $("#input");
-  gameInstance.output = $("#history");
+  //gameInstance.container.first().html('<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>');
+  gameInstance.container.innerHTML = '<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>';
+  //gameInstance.input = $("#input");
+  //gameInstance.output = $("#history");
+
+  gameInstance.input = document.getElementById("input");
+  gameInstance.output = document.getElementById("history");
 
   try {
    // add a keypress listener to the page to register ENTER and RETURN
@@ -90,24 +96,27 @@ Game.prototype.setup = function(container) {
     });
 
     // add a click listener to the game DIV to focus text input
-    gameInstance.container[0].addEventListener('click', function() {
+    //gameInstance.container[0].addEventListener('click', function() {
+    gameInstance.container.addEventListener('click', function() {
       gameInstance.focus();
     });
 
-    if (gameInstance.input.length && gameInstance.output.length) {
+    //if (gameInstance.input.length && gameInstance.output.length) {
+    if (gameInstance.input !== null && gameInstance.output !== null) {
       gameInstance.startGame();
       return;
     }
   }
   catch (e) {
-    //console.error(e)
+    console.error(e)
   }
 
   // If you got here, something has gone wrong...
   console.error("Error creating game DOM");
 
   // Destroy any leftover game setup
-  gameInstance.container.first().html('');
+  //gameInstance.container.first().html('');
+  gameInstance.container.innerHTML = null;
 }
 
 Game.prototype.startGame = function() {
@@ -126,7 +135,8 @@ Game.prototype.processInput = function(internalInput) {
   //var newText = $("<div>").text($(".input").text()).html();
 
   // the program could pass 'input' here internally
-  var newText = internalInput || this.input.text();
+  //var newText = internalInput || this.input.text();
+  var newText = internalInput || this.input.innerHTML;
   if (newText !== "") {
     var parts = newText.toLowerCase().trim().split(" ");
     // trim space from individual elements:
@@ -134,7 +144,8 @@ Game.prototype.processInput = function(internalInput) {
         parts[i] = parts[i].trim();
     }
     // clear empty or undefined elements:
-    parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
+    //parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
+    parts = parts.filter(function(n) { return (n != "" && n != undefined) || n });
 
     // if the input came directly from the user, clear
     // the field and count it as a 'move';
@@ -144,7 +155,8 @@ Game.prototype.processInput = function(internalInput) {
       if (parts[0] !== 'score') {
         this.player.moves += 1;
       }
-      this.input.text('');
+      //this.input.text('');
+      this.input.innerHTML = "";
       this.showText("> " + newText + "<br>",true);
     }
     this.interpretInput(parts);
@@ -757,7 +769,8 @@ Game.prototype.showText = function(text,linebreak,style) {
   if (text === undefined) {return};
 
   if (linebreak === true) {
-    this.output.append($("<br>"));
+    //this.output.append($("<br>"));
+    this.output.appendChild(document.createElement("br"));
   }
 
   var lineBreaks = text.split("<br>");
@@ -782,13 +795,16 @@ Game.prototype.showText = function(text,linebreak,style) {
     span.appendChild(document.createTextNode(text));
   }
 
-  this.output.append(span);
+  //this.output.append(span);
+  this.output.appendChild(span);
 
-  $('#theGame').scrollTop($('#theGame')[0].scrollHeight);
+  //$('#theGame').scrollTop($('#theGame')[0].scrollHeight);
+  this.container.scrollTop = this.container.scrollHeight;
 }
 
 Game.prototype.clear = function() {
-  this.input.text("");
+  //this.input.text("");
+  this.input.innerHTML = "";
 }
 
 Game.prototype.showScore = function() {
