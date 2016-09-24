@@ -245,7 +245,7 @@ Game.prototype.interpretInput = function(parts) {
 }
 
 Game.prototype.interpretAction = function(object,breakLines) {
-  if (object === undefined) {return};
+  if (object === undefined) {return}
   var br = false;
   if (breakLines === true) {
     br = true;
@@ -263,7 +263,7 @@ Game.prototype.interpretAction = function(object,breakLines) {
 }
 
 Game.prototype.doAction = function(object,breakLines) {
-  if (object === undefined) {return};
+  if (object === undefined) {return}
   var br = false;
   if (breakLines === true) {
     br = true;
@@ -356,7 +356,7 @@ Game.prototype.doAction = function(object,breakLines) {
 
 
 Game.prototype.processArray = function(array) {
-  if (array instanceof Array === false) {return};
+  if (array instanceof Array === false) {return}
   for (var i=0, l=array.length; i<l; i++) {
     this.interpretAction(array[i],false);
   }
@@ -501,7 +501,7 @@ Game.prototype.parseCustomAction = function(parts) {
     result = customAction[key]
   }
 
-  if (result === undefined) {return};
+  if (result === undefined) {return}
   //this.doAction(result);
   this.interpretAction(result);
 }
@@ -644,12 +644,12 @@ Game.prototype.updateState = function(stateToChange,newStatus) {
 
   if (this.player.roomStates[this.player.positionString][stateToChange] !== undefined) {
     // console.log("toggle room state");
-    newState = !this.player.roomStates[this.player.positionString][stateToChange];
+    // newState = !this.player.roomStates[this.player.positionString][stateToChange];
     this.player.roomStates[this.player.positionString][stateToChange] = value;
     return this.player.roomStates[this.player.positionString][stateToChange];
   } else if (this.gameData.states[stateToChange] !== undefined) {
     // console.log("toggle global state")
-    newState = !this.gameData.states[stateToChange];
+    // newState = !this.gameData.states[stateToChange];
     this.gameData.states[stateToChange] = value;
     return this.gameData.states[stateToChange];
   }
@@ -674,7 +674,7 @@ Game.prototype.matchKey = function(lookFor,inObject) {
     // don't bother checking the 'default' key, if it exists
     // This should be caght by the action logic before we
     // ever start looking for keys
-    if (keys[i] === "default") {continue;};
+    if (keys[i] === "default") {continue;}
 
     // keys are allowed to have mutiple matches, separated by slashes
     // if this is one of those keys, we have to loop through the SUB-strings
@@ -694,7 +694,7 @@ Game.prototype.matchKey = function(lookFor,inObject) {
       }
 
       //if you found a match, break out of outer for loop
-      if (matchedKey !== "") {break};
+      if (matchedKey !== "") {break}
     }
 
     // if it's not a complex key, just check for equivalence
@@ -739,11 +739,11 @@ Game.prototype.evaluateCondition = function(condition) {
 Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
   var object = "";
   var index = -1;
-  if (needleArray.length < 1) {return undefined};
+  if (needleArray.length < 1) {return undefined}
   for (var i=0, l=needleArray.length; i<l; i++) {
     needleArray[i];
     for (var j=0, k=haystackArray.length; j<k; j++) {
-      if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) {continue};
+      if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) {continue}
 
       //if (this.player.position.objects[j].indexOf(needleArray[i]) !== -1) {
       if (new RegExp("\\b" + needleArray[i] + "\\b").test(haystackArray[j])) {
@@ -752,7 +752,7 @@ Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
         break;
       }
     }
-    if (object !== "") {break};
+    if (object !== "") {break}
   }
   if (object !== "" && index !== -1) {
     return {object: object, index: index};
@@ -766,7 +766,7 @@ Game.prototype.matchWholeWord = function(needleArray,haystackArray) {
 // Manage Output
 
 Game.prototype.showText = function(text,linebreak,style) {
-  if (text === undefined) {return};
+  if (text === undefined) {return}
 
   if (linebreak === true) {
     //this.output.append($("<br>"));
