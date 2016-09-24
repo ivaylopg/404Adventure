@@ -138,6 +138,8 @@ Game.prototype.processInput = function(internalInput) {
   //var newText = internalInput || this.input.text();
   var newText = internalInput || this.input.innerHTML;
   if (newText !== "") {
+    // Replace auto-created nbsp's with real spaces
+    newText = newText.replace("&nbsp;"," ");
     var parts = newText.toLowerCase().trim().split(" ");
     // trim space from individual elements:
     for (var i=0, l=parts.length; i<l; i++) {
@@ -157,7 +159,7 @@ Game.prototype.processInput = function(internalInput) {
       }
       //this.input.text('');
       this.input.innerHTML = "";
-      this.showText("> " + newText + "<br>",true);
+      this.showText("> " + newText + "<br>",true,"longWord");
     }
     this.interpretInput(parts);
   }
@@ -365,6 +367,7 @@ Game.prototype.doAction = function(object,breakLines) {
   else if (object.action === "achievement") {
     if (object.description !== undefined) {
       this.showText('Achievement unlocked: ' + object.description,true,"highlight2");
+      this.player.achievements.push(object.description);
     }
 
     if (object.points !== undefined) {
@@ -402,14 +405,23 @@ Game.prototype.processArray = function(array) {
 }
 
 Game.prototype.saveGame = function() {
-  this.showText("Will Save Game")
-  var saveData = this.player;
+  this.showText("Copy text...")
+  //Slow + Expensive way to copy by value instead of by reference:
+  var saveData = JSON.parse(JSON.stringify(this.player));
   saveData.position = null;
-  console.log(window.btoa(JSON.stringify(saveData)));
+  var output = window.base32.encode(JSON.stringify(saveData));
+  //console.log(output);
+  //this.showText(output,true,'longWord');
+  window.prompt("Copy to clipboard: Ctrl+C, Enter", output);
 }
 
 Game.prototype.loadGame = function(parts) {
   this.showText("Will Load Game")
+  if (parts.length > 1) {
+    var data = window.base32.decode(parts[1])
+    data = JSON.parse(data)
+    console.log(data)
+  }
 }
 
 
@@ -839,10 +851,13 @@ Game.prototype.listInventory = function() {
 }
 
 /////////////////////////
-// Polyfills
+// Utils + Polyfills
+
+//base32 - Crockford Base32 by latentflip - https://github.com/latentflip/base32-crockford-browser
+!function(){function d(){var b=0,c=0;this.output="",this.readByte=function(d){return"string"==typeof d&&(d=d.charCodeAt(0)),b<0?c|=d>>-b:c=d<<b&248,b>3?(b-=8,1):(b<4&&(this.output+=a[c>>3],b+=5),0)},this.finish=function(d){var e=this.output+(b<0?a[c>>3]:"")+(d?"$":"");return this.output="",e}}function e(){var b=0,d=0;this.output="",this.readChar=function(a){"string"!=typeof a&&"number"==typeof a&&(a=String.fromCharCode(a)),a=a.toLowerCase();var e=c()[a];"undefined"!=typeof e&&(e<<=3,d|=e>>>b,b+=5,b>=8&&(this.output+=String.fromCharCode(d),b-=8,d=b>0?e<<5-b&255:0))},this.finish=function(c){var e=this.output+(b<0?a[d>>3]:"")+(c?"$":"");return this.output="",e}}function f(a){var b=new d,c=b.update(a,!0);return c}function g(a){var b=new e,c=b.update(a,!0);return c}var a="0123456789abcdefghjkmnpqrtuvwxyz",b={o:0,i:1,l:1,s:5},c=function(){for(var d={},e=0;e<a.length;e++)d[a[e]]=e;for(var f in b)b.hasOwnProperty(f)&&(d[f]=d[""+b[f]]);return c=function(){return d},d};d.prototype.update=function(a,b){for(var c=0;c<a.length;)c+=this.readByte(a[c]);var d=this.output;return this.output="",b&&(d+=this.finish()),d},e.prototype.update=function(a,b){for(var c=0;c<a.length;c++)this.readChar(a[c]);var d=this.output;return this.output="",b&&(d+=this.finish()),d};var h={Decoder:e,Encoder:d,encode:f,decode:g};window.base32=h}();
 
 // Base64
-!function(){function t(t){this.message=t}var r="undefined"!=typeof exports?exports:self,e="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";t.prototype=new Error,t.prototype.name="InvalidCharacterError",r.btoa||(r.btoa=function(r){for(var o,n,a=String(r),i=0,c=e,d="";a.charAt(0|i)||(c="=",i%1);d+=c.charAt(63&o>>8-i%1*8)){if(n=a.charCodeAt(i+=.75),n>255)throw new t("'btoa' failed: The string to be encoded contains characters outside of the Latin1 range.");o=o<<8|n}return d}),r.atob||(r.atob=function(r){var o=String(r).replace(/=+$/,"");if(o.length%4==1)throw new t("'atob' failed: The string to be decoded is not correctly encoded.");for(var n,a,i=0,c=0,d="";a=o.charAt(c++);~a&&(n=i%4?64*n+a:a,i++%4)?d+=String.fromCharCode(255&n>>(-2*i&6)):0)a=e.indexOf(a);return d})}();
+//!function(){function t(t){this.message=t}var r="undefined"!=typeof exports?exports:self,e="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";t.prototype=new Error,t.prototype.name="InvalidCharacterError",r.btoa||(r.btoa=function(r){for(var o,n,a=String(r),i=0,c=e,d="";a.charAt(0|i)||(c="=",i%1);d+=c.charAt(63&o>>8-i%1*8)){if(n=a.charCodeAt(i+=.75),n>255)throw new t("'btoa' failed: The string to be encoded contains characters outside of the Latin1 range.");o=o<<8|n}return d}),r.atob||(r.atob=function(r){var o=String(r).replace(/=+$/,"");if(o.length%4==1)throw new t("'atob' failed: The string to be decoded is not correctly encoded.");for(var n,a,i=0,c=0,d="";a=o.charAt(c++);~a&&(n=i%4?64*n+a:a,i++%4)?d+=String.fromCharCode(255&n>>(-2*i&6)):0)a=e.indexOf(a);return d})}();
 
 // Array IndexOf
 Array.prototype.indexOf||(Array.prototype.indexOf=function(a,b){var c;if(null==this)throw new TypeError('"this" is null or not defined');var d=Object(this),e=d.length>>>0;if(0===e)return-1;if(c=+b||0,1/0===Math.abs(c)&&(c=0),c>=e)return-1;for(c=Math.max(0<=c?c:e-Math.abs(c),0);c<e;){if(c in d&&d[c]===a)return c;c++}return-1});

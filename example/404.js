@@ -1,4 +1,9 @@
 (function () {
+
+  if (!window.addEventListener) {
+    console.warn("IE 8 Warning")
+  }
+
   var game = new Game(gameData);
   //clear gameData global
   gameData = "Hey! No peeking!";

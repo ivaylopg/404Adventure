@@ -19,6 +19,13 @@
 
   span#history {
     /*color: grey;*/
+    .historytext {
+      &.longWord {
+        word-wrap: break-word;
+      }
+      &.highlight1 {color: red;}
+      &.highlight2 {color: blue;}
+    }
   }
 
   span#input {
@@ -27,6 +34,12 @@
     /* depends on text shadow */
     text-shadow: 0px 0px 0px #000;
     position: relative;
+
+    max-width: 100%;
+    // background-color: grey;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal;
 
     &::before {
       content: ">\00a0"
@@ -60,9 +73,6 @@
       100% { opacity: 1.0; }
     }
   }
-
-  .highlight1 {color: red;}
-  .highlight2 {color: blue;}
 
   // span#input::before {
   //   content: "> ";
