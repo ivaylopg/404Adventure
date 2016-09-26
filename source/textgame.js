@@ -25,6 +25,7 @@
 // Look up 'self' vs 'this'
 // Generic Hints
 // Fix spacing in arrays
+// Add note about 'hints' to help and change order of info
 
 /////////////////////////
 // Setup
@@ -129,7 +130,7 @@ Game.prototype.startGame = function() {
 /////////////////////////
 // Game Logic
 
-Game.prototype.processInput = function(internalInput) {
+Game.prototype.processInput = function(internalInput,clearLine) {
   //var newText = $("<div>").text($(".input").text()).html();
 
   // the program could pass 'input' here internally
@@ -155,6 +156,8 @@ Game.prototype.processInput = function(internalInput) {
       if (parts[0] !== 'score') {
         this.player.moves += 1;
       }
+    }
+    if (internalInput === undefined || clearLine === true) {
       //this.input.text('');
       this.input.innerHTML = "";
       this.showText("> " + newText + "<br>",true,"longWord");

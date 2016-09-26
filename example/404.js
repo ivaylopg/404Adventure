@@ -13,4 +13,8 @@
     console.log(e.detail)
   });
 
+  document.getElementById("testLink").addEventListener("click", function(e) {
+    e.preventDefault();
+    game.processInput("help",true);
+  });
 })();
