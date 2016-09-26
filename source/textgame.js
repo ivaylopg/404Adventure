@@ -311,7 +311,19 @@ Game.prototype.doAction = function(object,breakLines) {
 
   // Text - display text
   else if (object.action === "text") {
-    this.showText(object.text,br);
+    var breakLine,style,scroll;
+    if (object.breakLine) {
+      breakLine = object.breakLine;
+    } else {
+      breakLine = br;
+    }
+    if (object.style) {
+      style = object.style;
+    }
+    if (object.scroll) {
+      scroll = object.scroll;
+    }
+    this.showText(object.text,breakLine,style,scroll);
   }
 
   // Add a line break
@@ -797,7 +809,7 @@ Game.prototype.emitEvent = function(detail) {
 /////////////////////////
 // Manage Output
 
-Game.prototype.showText = function(text,linebreak,style) {
+Game.prototype.showText = function(text,linebreak,style,scroll) {
   if (text === undefined) {return}
 
   if (linebreak === true) {
@@ -827,11 +839,17 @@ Game.prototype.showText = function(text,linebreak,style) {
     span.appendChild(document.createTextNode(text));
   }
 
+  var scrollDest = this.output.offsetHeight + this.input.offsetHeight;
+
   //this.output.append(span);
   this.output.appendChild(span);
 
-  //$('#theGame').scrollTop($('#theGame')[0].scrollHeight);
-  this.container.scrollTop = this.container.scrollHeight;
+  if (scroll === undefined || scroll === "bottom") {
+    //$('#theGame').scrollTop($('#theGame')[0].scrollHeight);
+    this.container.scrollTop = this.container.scrollHeight;
+  } else if (scroll === "top") {
+    this.container.scrollTop = scrollDest;
+  }
 }
 
 Game.prototype.clear = function() {
