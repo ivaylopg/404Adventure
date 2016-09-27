@@ -15,6 +15,6 @@
 
   document.getElementById("testLink").addEventListener("click", function(e) {
     e.preventDefault();
-    game.processInput("help",true);
+    game.externalInput("help",true);
   });
 })();
