@@ -162,6 +162,7 @@ places:
           action: "type"
           command: "use switch"
 
+
 # officeHallway
   officeHallway:
     states: {}
@@ -535,6 +536,26 @@ places:
 #             action: "text"
 #             text: ""
 #       event:
-#        default:
-#          action: "emitEvent"
-#          detail: foo
+#         default:
+#           action: "emitEvent"
+#           detail: foo
+#       foo:
+#         default:
+#           action: "startCount"
+#         stop:
+#           action: "stopCount"
+#         check:
+#           action: "checkCount"
+#           checks:
+#             default:
+#               action: "text"
+#               text: "defaulted!"
+#             4:
+#               action: "text"
+#               text: "5 moves!"
+#             8:
+#               action: "text"
+#               text: "8 moves!"
+#             15:
+#               action: "text"
+#               text: "15 moves!"

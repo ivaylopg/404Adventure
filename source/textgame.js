@@ -22,7 +22,6 @@
 
 // Generic Hints
 // Fix spacing in arrays
-// Add note about 'hints' to help and change order of info
 
 /////////////////////////
 // Setup
@@ -419,6 +418,21 @@ var Game = function(gameData, gameContainer) {
       }
     }
 
+    // Start counting
+    else if (object.action === "startCount") {
+      startCount();
+    }
+
+    // Stop counting
+    else if (object.action === "stopCount") {
+      stopCount();
+    }
+
+    // Check count
+    else if (object.action === "checkCount") {
+      interpretAction(getCountAction(object.checks))
+    }
+
     //////////
 
     // chain actions together
@@ -464,6 +478,39 @@ var Game = function(gameData, gameContainer) {
         } catch (e) {
           showText("Error loading data.",false,'highlight1');
         }
+    }
+  }
+
+  function startCount() {
+    player.countStart = player.moves;
+  }
+
+  function stopCount() {
+    player.countStart = undefined;
+  }
+
+  function getCount() {
+    // if player.countStart != undefined, return moves since countStart, else return undefined
+    return !player.countStart ? undefined : player.moves - player.countStart;
+  }
+
+  function getCountAction(object) {
+    var count = getCount();
+    if (!count) {return object["default"]}
+    var keys = Object.keys(object);
+    var max = -1;
+    for (var i = keys.length - 1; i >= 0; i--) {
+      var condition = parseInt(keys[i]);
+      if (Number.isNaN(condition)) {
+        continue;
+      } else if (count >= condition && condition > max) {
+        max = condition;
+      }
+    }
+    if (max === -1) {
+      return object["default"]
+    } else {
+      return object[max.toString()]
     }
   }
 
