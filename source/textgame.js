@@ -70,6 +70,10 @@ var Game = function(gameData, gameContainer) {
     }
   }
 
+  this.focus = function() {
+    input.focus();
+  }
+
   ///////////////////////////////////////////
   // Private methods
 
@@ -645,10 +649,6 @@ var Game = function(gameData, gameContainer) {
 
   /////////////////////////
   // More General Utils:
-
-  function focus () {
-    input.focus();
-  }
 
   /*
   function findObject(object) {
