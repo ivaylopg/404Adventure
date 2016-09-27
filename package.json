@@ -18,7 +18,8 @@
       "browser": true
     },
     "globals": {
-      "gameData": true
+      "gameData": true,
+      "Game": true
     },
     "rules": {
       "linebreak-style": [

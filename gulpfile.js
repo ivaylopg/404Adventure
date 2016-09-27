@@ -43,6 +43,7 @@ gulp.task('watch', function() {
   gulp.watch('./example/gameData.yaml', ['createGameData']);
   gulp.watch('./source/textgame.js', ['minifyLib']);
   gulp.watch('./source/sass/*.scss', ['compileDefaultStyles']);
+  gulp.watch('./example/*.scss', ['compileExampleStyles']);
 });
 
 gulp.task('default', ['build']);

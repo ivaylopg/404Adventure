@@ -13,8 +13,10 @@
     console.log(e.detail)
   });
 
-  document.getElementById("testLink").addEventListener("click", function(e) {
+  // Add help link
+  document.getElementById("helpButton").addEventListener("click", function(e) {
     e.preventDefault();
     game.externalInput("help",true);
+    game.focus();
   });
 })();
