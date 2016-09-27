@@ -254,7 +254,13 @@ var Game = function(gameData, gameContainer) {
 
     // Default
     else {
-      showText("I don't know what that means");
+      var cannedResponses = [
+        "I don't know what that means.",
+        "I don't understand that.",
+        "I don't think you can do that here."
+      ]
+      var aCannedResponse = chooseRandomFromArray(cannedResponses)
+      showText(aCannedResponse);
     }
   }
 
