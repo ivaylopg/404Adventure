@@ -23,7 +23,6 @@
 // Generic Hints
 // Fix spacing in arrays
 // Add note about 'hints' to help and change order of info
-// Rewrite class to make everything private except for specific privileged methods
 
 /////////////////////////
 // Setup
@@ -52,6 +51,11 @@ var Game = function(gameData, gameContainer) {
 
   // make it happen
   setup();
+
+  ///////////////////////////////////////////
+  // Thank you Douglas Crockford for this simple explanation of how to do
+  // public/private members in JS: http://javascript.crockford.com/private.html
+
 
 
   ///////////////////////////////////////////
