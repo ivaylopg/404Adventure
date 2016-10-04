@@ -22,11 +22,13 @@
 
 // Generic Hints
 // Fix spacing in arrays
+// Create gameOver/death methods
+// store command history in array?
 
 /////////////////////////
 // Setup
 
-var Game = function(gameData, gameContainer) {
+function Game(gameData, gameContainer) {
   // Class Globals
   var container, input, output;
   //var self = this;
@@ -51,20 +53,21 @@ var Game = function(gameData, gameContainer) {
   // make it happen
   setup();
 
+
   ///////////////////////////////////////////
   // Thank you Douglas Crockford for this simple explanation of how to do
   // public/private members in JS: http://javascript.crockford.com/private.html
-
 
 
   ///////////////////////////////////////////
   // Public methods
 
   this.externalInput = function(externalInput,clearLine) {
+    var extInput;
     if (gameData.allowedExternalInput !== undefined) {
-      var input = externalInput.replace("&nbsp;"," ").toLowerCase().trim();
-      if (gameData.allowedExternalInput.indexOf(input) != -1) {
-        processInput(externalInput,clearLine);
+      extInput = externalInput.replace("&nbsp;"," ").toLowerCase().trim();
+      if (gameData.allowedExternalInput.indexOf(extInput) !== -1) {
+        processInput(extInput,clearLine);
       }
     }
   }
@@ -94,7 +97,7 @@ var Game = function(gameData, gameContainer) {
     try {
      // add a keypress listener to the page to register ENTER and RETURN
       document.addEventListener('keypress', function(e) {
-        if (e.charCode == 13) {
+        if (e.charCode === 13) {
           e.preventDefault();
           processInput();
         }
@@ -116,8 +119,7 @@ var Game = function(gameData, gameContainer) {
         startGame();
         return;
       }
-    }
-    catch (e) {
+    } catch (e) {
       console.error(e)
     }
 
@@ -147,16 +149,18 @@ var Game = function(gameData, gameContainer) {
     //var newText = internalInput || input.text();
     var newText = internalInput || input.innerHTML;
     if (newText !== "") {
-      // Replace auto-created nbsp's with real spaces
-      newText = newText.replace("&nbsp;"," ");
-      var parts = newText.toLowerCase().trim().split(" ");
-      // trim space from individual elements:
-      for (var i=0, l=parts.length; i<l; i++) {
-          parts[i] = parts[i].trim();
+      // split at (including auto-created '&nbsp;' strings);
+      var parts = newText.toLowerCase().trim().split(/&nbsp;|\s/);
+      // trim any leftover space from individual elements:
+      for (var i = 0, l = parts.length; i < l; i++) {
+        parts[i] = parts[i].trim();
       }
       // clear empty or undefined elements:
       //parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
-      parts = parts.filter(function(n) { return (n != "" && n != undefined) || n });
+      //parts = parts.filter(function(n) { return (n != "" && n != undefined) || n });
+      parts = parts.filter(function(n) { return n !== "" && n !== undefined });
+      console.log(parts);
+      var cleanText = parts.join(" ");
 
       // if the input came directly from the user, clear
       // the field and count it as a 'move';
@@ -170,7 +174,7 @@ var Game = function(gameData, gameContainer) {
       if (internalInput === undefined || clearLine === true) {
         //input.text('');
         input.innerHTML = "";
-        showText("> " + newText + "<br>",true,"longWord");
+        showText("> " + cleanText + "<br>",true,"longWord");
       }
       interpretInput(parts);
     }
@@ -828,7 +832,7 @@ var Game = function(gameData, gameContainer) {
     if(results.sort().join(',') === condition.state.sort().join(',')){
       return true;
     }
-    else return false;
+    return false;
   }
 
   function matchWholeWord(needleArray,haystackArray) {
@@ -838,7 +842,7 @@ var Game = function(gameData, gameContainer) {
     for (var i=0, l=needleArray.length; i<l; i++) {
       needleArray[i];
       for (var j=0, k=haystackArray.length; j<k; j++) {
-        if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) {continue}
+        if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) { continue }
 
         //if (player.position.objects[j].indexOf(needleArray[i]) !== -1) {
         if (new RegExp("\\b" + needleArray[i] + "\\b").test(haystackArray[j])) {
@@ -952,6 +956,7 @@ var Game = function(gameData, gameContainer) {
 /////////////////////////////////////////////
 
 
+/* eslint-disable */
 /////////////////////////////////////////////
 // Utils + Polyfills
 
