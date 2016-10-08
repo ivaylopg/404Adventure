@@ -267,23 +267,21 @@ function Game(gameData, gameContainer) {
   }
 
   function parseCustomAction(parts) {
-    var customAction;
     if (player.position.actions[parts[0]] === undefined) {
       // There is no matching action
       return;
-    } else {
-      customAction = player.position.actions[parts[0]]
     }
+    var customAction = player.position.actions[parts[0]]
 
     var key = parts[1] ? matchKey(parts[1], customAction) : ""
     var result;
 
-    if (parts.length == 1) {
+    if (parts.length === 1) {
       // one-word actions should look for 'default' key, if it exists
-      if (customAction["default"] === undefined) {
+      if (customAction.default === undefined) {
         showText("What are you trying to " + parts[0] + "?");
       } else {
-        result = customAction["default"]
+        result = customAction.default
       }
     } else if (key === "" || customAction[key] === undefined) {
       showText("I don't think you can do that here...")
@@ -291,13 +289,13 @@ function Game(gameData, gameContainer) {
       result = customAction[key]
     }
 
-    if (result === undefined) {return}
+    if (result === undefined) { return }
     //doAction(result);
     interpretAction(result);
   }
 
   function interpretAction(object,breakLines) {
-    if (object === undefined) {return}
+    if (object === undefined) { return }
     var br = false;
     if (breakLines === true) {
       br = true;
@@ -306,7 +304,7 @@ function Game(gameData, gameContainer) {
     // The value of the action/key can be an Array, 'Action', or String
     if (object instanceof Array) {
       var outputText = processArray(object);
-      if (outputText != "") {showText(outputText,br)}
+      if (outputText !== "") { showText(outputText,br) }
     } else if (object.action !== undefined) {
       doAction(object,br);
     } else if (typeof object === 'string') {
@@ -445,8 +443,8 @@ function Game(gameData, gameContainer) {
   }
 
   function processArray(array) {
-    if (array instanceof Array === false) {return}
-    for (var i=0, l=array.length; i<l; i++) {
+    if (array instanceof Array === false) { return }
+    for (var i = 0, l = array.length; i < l; i++) {
       interpretAction(array[i],false);
     }
   }
@@ -456,10 +454,10 @@ function Game(gameData, gameContainer) {
     //Slow + Expensive way to copy by value instead of by reference:
     var saveData = JSON.parse(JSON.stringify(player));
     saveData.position = null;
-    var output = window.base32.encode(JSON.stringify(saveData));
-    //console.log(output);
-    //showText(output,true,'longWord');
-    window.prompt("Copy to clipboard: Ctrl+C, Enter", output);
+    var saveOutput = window.base32.encode(JSON.stringify(saveData));
+    //console.log(saveOutput);
+    //showText(saveOutput,true,'longWord');
+    window.prompt("Copy to clipboard: Ctrl+C, Enter", saveOutput);
   }
 
   function loadGame(parts) {
@@ -467,20 +465,20 @@ function Game(gameData, gameContainer) {
     if (parts.length <= 1) {
       showText("Please paste-in the data code");
     } else {
-        try {
-          var data = window.base32.decode(parts[1])
-          data = JSON.parse(data)
+      try {
+        var data = window.base32.decode(parts[1])
+        data = JSON.parse(data)
 
-          if (data.positionString !== undefined && data.score !== undefined) {
-            player = data;
-            clearHistory();
-            arrive(player.positionString,true);
-          } else {
-            showText("Error loading data.",false,'highlight1');
-          }
-        } catch (e) {
+        if (data.positionString !== undefined && data.score !== undefined) {
+          player = data;
+          clearHistory();
+          arrive(player.positionString,true);
+        } else {
           showText("Error loading data.",false,'highlight1');
         }
+      } catch (e) {
+        showText("Error loading data.",false,'highlight1');
+      }
     }
   }
 
@@ -494,12 +492,12 @@ function Game(gameData, gameContainer) {
 
   function getCount() {
     // if player.countStart != undefined, return moves since countStart, else return undefined
-    return !player.countStart ? undefined : player.moves - player.countStart;
+    return player.countStart ? player.moves - player.countStart : undefined;
   }
 
   function getCountAction(object) {
     var count = getCount();
-    if (!count) {return object["default"]}
+    if (!count) { return object.default }
     var keys = Object.keys(object);
     var max = -1;
     for (var i = keys.length - 1; i >= 0; i--) {
@@ -511,10 +509,10 @@ function Game(gameData, gameContainer) {
       }
     }
     if (max === -1) {
-      return object["default"]
-    } else {
-      return object[max.toString()]
+      return object.default
     }
+    //else:
+    return object[max.toString()]
   }
 
   /////////////////////////
@@ -532,7 +530,7 @@ function Game(gameData, gameContainer) {
     }
 
     // convert known abbreviations to full words
-    if (abbrPossDirections.indexOf(direction) != -1) {
+    if (abbrPossDirections.indexOf(direction) !== -1) {
       direction = possibleDirections[abbrPossDirections.indexOf(direction)]
     }
 
@@ -553,7 +551,7 @@ function Game(gameData, gameContainer) {
   }
 
   function arrive(destination, willShowText) {
-    if (gameData.places[destination] === undefined || gameData.places[destination] == null) {
+    if (gameData.places[destination] === undefined || gameData.places[destination] === null) {
       console.error("Destination does not exist!")
     } else {
       // store player position:
@@ -622,7 +620,7 @@ function Game(gameData, gameContainer) {
       var value = player.position.look[key];
       interpretAction(value);
       if (key === "default") {
-        for (var i=0, l=player.objectStates[player.positionString].objects.length; i<l; i++) {
+        for (var i = 0, l = player.objectStates[player.positionString].objects.length; i < l; i++) {
           showText("There is " + player.objectStates[player.positionString].objects[i].toUpperCase() + " here.",false);
         }
       }
@@ -642,10 +640,10 @@ function Game(gameData, gameContainer) {
         if (!specialTake(result.object)) {
           showText("You picked up " + result.object + ".");
         }
-      } else if (player.position.actions !== undefined && player.position.actions["take"] !== undefined) {
-        var key = matchKey(parts[1], player.position.actions["take"]);
-        if (player.position.actions["take"][key] !== undefined) {
-          interpretAction(player.position.actions["take"][key])
+      } else if (player.position.actions !== undefined && player.position.actions.take !== undefined) {
+        var key = matchKey(parts[1], player.position.actions.take);
+        if (player.position.actions.take[key] !== undefined) {
+          interpretAction(player.position.actions.take[key])
         } else {
           showText("You don't see that here...are you sure you're not seeing things?");
         }
@@ -677,7 +675,7 @@ function Game(gameData, gameContainer) {
   function specialTake(object) {
     var isSpecial = false;
     if (player.objectStates[player.positionString].specialTake === undefined) { return false }
-    for (var i=0, l=player.objectStates[player.positionString].specialTake.length; i<l; i++) {
+    for (var i = 0, l = player.objectStates[player.positionString].specialTake.length; i < l; i++) {
       if (object.indexOf(player.objectStates[player.positionString].specialTake[i].object) !== -1) {
         interpretAction(player.objectStates[player.positionString].specialTake[i]);
         isSpecial = true;
@@ -690,7 +688,7 @@ function Game(gameData, gameContainer) {
   function specialDrop(object) {
     var isSpecial = false;
     if (player.objectStates[player.positionString].specialDrop === undefined) { return false }
-    for (var i=0, l=player.objectStates[player.positionString].specialDrop.length; i<l; i++) {
+    for (var i = 0, l = player.objectStates[player.positionString].specialDrop.length; i < l; i++) {
       if (object.indexOf(player.objectStates[player.positionString].specialDrop[i].object) !== -1) {
         interpretAction(player.objectStates[player.positionString].specialDrop[i]);
         isSpecial = true;
@@ -719,7 +717,7 @@ function Game(gameData, gameContainer) {
   */
 
   function updateState(stateToChange,newStatus) {
-    if (stateToChange === undefined) {return undefined}
+    if (stateToChange === undefined) { return undefined }
 
     var value = player.roomStates[player.positionString][stateToChange]
     if (value === undefined) {
@@ -764,24 +762,24 @@ function Game(gameData, gameContainer) {
     // variable to store the correct object key
     var matchedKey = ""
 
-    if (lookFor === undefined || inObject === undefined) {return undefined}
+    if (lookFor === undefined || inObject === undefined) { return undefined }
 
     // loop through keys array
-    for (var i=0, l=keys.length; i<l; i++) {
+    for (var i = 0, l = keys.length; i < l; i++) {
 
       // don't bother checking the 'default' key, if it exists
       // This should be caght by the action logic before we
       // ever start looking for keys
-      if (keys[i] === "default") {continue;}
+      if (keys[i] === "default") { continue; }
 
       // keys are allowed to have mutiple matches, separated by slashes
       // if this is one of those keys, we have to loop through the SUB-strings
-      if (keys[i].indexOf("/") != -1) {
+      if (keys[i].indexOf("/") !== -1) {
         //create array of sub-keys
         var splitKeys = keys[i].split("/");
 
         // nested loop, same as one level up (cue inception music....BOOOOOOM)
-        for (var j=0, k=splitKeys.length; j<k; j++) {
+        for (var j = 0, k = splitKeys.length; j < k; j++) {
           if (splitKeys[j] === lookFor) {
             // make sure to set 'key' variable to the *whole* key
             matchedKey = keys[i]
@@ -792,7 +790,7 @@ function Game(gameData, gameContainer) {
         }
 
         //if you found a match, break out of outer for loop
-        if (matchedKey !== "") {break}
+        if (matchedKey !== "") { break }
       }
 
       // if it's not a complex key, just check for equivalence
@@ -813,9 +811,9 @@ function Game(gameData, gameContainer) {
     }
 
     var results = [];
-    for (var i=0, l=condition.test.length; i<l; i++) {
+    for (var i = 0, l = condition.test.length; i < l; i++) {
       var thingToTest = condition.test[i];
-      if (thingToTest.item != undefined) {
+      if (thingToTest.item !== undefined) {
         var item = thingToTest.item.split(" ")
         if (matchWholeWord(item,player.inventory) !== undefined) {
           results.push(true)
@@ -828,7 +826,7 @@ function Game(gameData, gameContainer) {
       }
     }
 
-    if(results.sort().join(',') === condition.state.sort().join(',')){
+    if (results.sort().join(',') === condition.state.sort().join(',')) {
       return true;
     }
     return false;
@@ -837,10 +835,10 @@ function Game(gameData, gameContainer) {
   function matchWholeWord(needleArray,haystackArray) {
     var object = "";
     var index = -1;
-    if (needleArray.length < 1) {return undefined}
-    for (var i=0, l=needleArray.length; i<l; i++) {
-      needleArray[i];
-      for (var j=0, k=haystackArray.length; j<k; j++) {
+    if (needleArray.length < 1) { return undefined }
+    for (var i = 0, l = needleArray.length; i < l; i++) {
+      //needleArray[i];
+      for (var j = 0, k = haystackArray.length; j < k; j++) {
         if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) { continue }
 
         //if (player.position.objects[j].indexOf(needleArray[i]) !== -1) {
@@ -850,18 +848,17 @@ function Game(gameData, gameContainer) {
           break;
         }
       }
-      if (object !== "") {break}
+      if (object !== "") { break }
     }
     if (object !== "" && index !== -1) {
       return {object: object, index: index};
-    } else {
-      return undefined;
     }
+    return undefined;
   }
 
   function chooseRandomFromArray(inputArray) {
-    if (inputArray instanceof Array === false) {return}
-    var index = Math.floor(Math.random() * (inputArray.length));
+    if (inputArray instanceof Array === false) { return undefined }
+    var index = Math.floor(Math.random() * inputArray.length);
     return inputArray[index];
   }
 
@@ -877,7 +874,7 @@ function Game(gameData, gameContainer) {
   // Manage Output
 
   function showText(text,linebreak,style,scroll) {
-    if (text === undefined) {return}
+    if (text === undefined) { return }
 
     if (linebreak === true) {
       //output.append($("<br>"));
@@ -894,11 +891,11 @@ function Game(gameData, gameContainer) {
     }
 
     if (lineBreaks.length > 1) {
-      for (var i=0, l=lineBreaks.length; i<l; i++) {
+      for (var i = 0, l = lineBreaks.length; i < l; i++) {
         if (lineBreaks[i] !== "") {
           span.appendChild(document.createTextNode(lineBreaks[i]));
         }
-        if (i<l-1) {
+        if (i < l - 1) {
           span.appendChild(document.createElement("br"));
         }
       }
@@ -938,14 +935,14 @@ function Game(gameData, gameContainer) {
       showText("You aren't carrying anything.")
     } else {
       var inventory = "You are carrying "
-      for (var i=0, l=player.inventory.length; i<l; i++) {
+      for (var i = 0, l = player.inventory.length; i < l; i++) {
         inventory += player.inventory[i];
-        if (i === l-1) {inventory += "."}
-        else if (i === l-2) {
-          if (l===2) {inventory += " and "}
-          else {inventory += ", and "}
+        if (i === l - 1) { inventory += "." }
+        else if (i === l - 2) {
+          if (l === 2) { inventory += " and " }
+          else { inventory += ", and " }
         }
-        else {inventory += ", "}
+        else { inventory += ", " }
       }
       showText(inventory);
     }
