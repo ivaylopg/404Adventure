@@ -171,7 +171,7 @@ function Game(gameData, gameContainer) {
       }
       if (internalInput === undefined || clearLine === true) {
         //input.text('');
-        input.innerHTML = "";
+        clear();
         var cleanText = parts.join(" ");
         showText("> " + cleanText + "<br>",true,"longWord");
       }
@@ -534,19 +534,14 @@ function Game(gameData, gameContainer) {
       direction = possibleDirections[abbrPossDirections.indexOf(direction)]
     }
 
-    if (player.position !== undefined) {
-      // showText(direction);
-      if (player.position.directions[direction] !== undefined) {
-        if (player.position.directions[direction].place !== undefined) {
-          arrive(player.position.directions[direction].place);
-        } else {
-          interpretAction(player.position.directions[direction]);
-        }
-      } else {
-        showText("You can't go that way");
-      }
-    } else {
+    if (player.position === undefined) {
       console.error("'player.position' is undefined");
+    } else if (player.position.directions[direction] === undefined) {
+      showText("You can't go that way");
+    } else if (player.position.directions[direction].place === undefined) {
+      interpretAction(player.position.directions[direction]);
+    } else {
+      arrive(player.position.directions[direction].place);
     }
   }
 
@@ -642,10 +637,10 @@ function Game(gameData, gameContainer) {
         }
       } else if (player.position.actions !== undefined && player.position.actions.take !== undefined) {
         var key = matchKey(parts[1], player.position.actions.take);
-        if (player.position.actions.take[key] !== undefined) {
-          interpretAction(player.position.actions.take[key])
-        } else {
+        if (player.position.actions.take[key] === undefined) {
           showText("You don't see that here...are you sure you're not seeing things?");
+        } else {
+          interpretAction(player.position.actions.take[key])
         }
       } else {
         showText("You don't see that here...are you sure you're not seeing things?");
@@ -813,16 +808,16 @@ function Game(gameData, gameContainer) {
     var results = [];
     for (var i = 0, l = condition.test.length; i < l; i++) {
       var thingToTest = condition.test[i];
-      if (thingToTest.item !== undefined) {
-        var item = thingToTest.item.split(" ")
-        if (matchWholeWord(item,player.inventory) !== undefined) {
-          results.push(true)
-        } else {
-          results.push(false)
-        }
-      } else {
+      if (thingToTest.item === undefined) {
         var result = player.roomStates[player.positionString][thingToTest] || gameData.states[thingToTest] || false;
         results.push(result)
+      } else {
+        var item = thingToTest.item.split(" ")
+        if (matchWholeWord(item,player.inventory) === undefined) {
+          results.push(false)
+        } else {
+          results.push(true)
+        }
       }
     }
 
@@ -884,10 +879,10 @@ function Game(gameData, gameContainer) {
     var lineBreaks = text.split("<br>");
     var span = document.createElement("span");
 
-    if (style !== undefined) {
-      span.className = "historytext " + style;
-    } else {
+    if (style === undefined) {
       span.className = "historytext";
+    } else {
+      span.className = "historytext " + style;
     }
 
     if (lineBreaks.length > 1) {
