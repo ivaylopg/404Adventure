@@ -13,22 +13,19 @@
     "js-yaml": "^3.6.1"
   },
   "eslintConfig": {
-    "extends": "eslint:recommended",
+    "extends": "luxloop",
     "env": {
       "browser": true
     },
     "globals": {
-      "gameData": true,
-      "Game": true
+      "gameData": true
     },
     "rules": {
-      "linebreak-style": [
-        2,
-        "unix"
-      ],
-      "no-unused-vars": 1,
-      "no-empty": 1,
-      "no-console": 1
+      "no-use-before-define": 0,
+      "vars-on-top": 0,
+      "brace-style": 0,
+      "complexity": 0,
+      "no-magic-numbers": 0
     }
   }
 }

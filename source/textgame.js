@@ -159,8 +159,6 @@ function Game(gameData, gameContainer) {
       //parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
       //parts = parts.filter(function(n) { return (n != "" && n != undefined) || n });
       parts = parts.filter(function(n) { return n !== "" && n !== undefined });
-      console.log(parts);
-      var cleanText = parts.join(" ");
 
       // if the input came directly from the user, clear
       // the field and count it as a 'move';
@@ -174,6 +172,7 @@ function Game(gameData, gameContainer) {
       if (internalInput === undefined || clearLine === true) {
         //input.text('');
         input.innerHTML = "";
+        var cleanText = parts.join(" ");
         showText("> " + cleanText + "<br>",true,"longWord");
       }
       interpretInput(parts);
@@ -205,7 +204,7 @@ function Game(gameData, gameContainer) {
     }
 
     // SHOW INVENTORY
-    else if (["inventory","i"].indexOf(command) != -1) {
+    else if (["inventory","i"].indexOf(command) !== -1) {
       listInventory();
     }
 
@@ -227,7 +226,7 @@ function Game(gameData, gameContainer) {
     // Place-Specific Commands //////////////////
 
     // GO
-    else if (command === "go" || possibleDirections.indexOf(command) != -1  || abbrPossDirections.indexOf(command) != -1) {
+    else if (command === "go" || possibleDirections.indexOf(command) !== -1 || abbrPossDirections.indexOf(command) !== -1) {
       goSomewhere(parts);
     }
 
@@ -316,7 +315,7 @@ function Game(gameData, gameContainer) {
   }
 
   function doAction(object,breakLines) {
-    if (object === undefined) {return}
+    if (object === undefined) { return }
     var br = false;
     if (breakLines === true) {
       br = true;

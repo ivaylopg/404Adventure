@@ -1,3 +1,4 @@
+/* global Game */
 (function () {
 
   if (!window.addEventListener) {
