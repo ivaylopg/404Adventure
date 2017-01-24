@@ -414,32 +414,44 @@ places:
         place: data7
       south:
         action: "condition"
-        test: [{item: certificate}]
+        test: [webPortOpen]
         state: [true]
         if:
-          action: "text"
-          text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
-                 light. A deep rumble emanates from within the thick steel of the
-                 door before it slowly opens with a loud hiss. You step through
-                 the door."
-          doMore:
-            action: "setTrue"
-            state: "webPortOpen"
+          action: "goTo"
+          destination: woodsEdgeHttps
+        else:
+          action: "condition"
+          test: [{item: certificate}]
+          state: [true]
+          if:
+            action: "text"
+            text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
+                   light. A deep rumble emanates from within the thick steel of the
+                   door before it slowly opens with a loud hiss. You step through
+                   the door."
             doMore:
-              action: "clearLine"
+              action: "setTrue"
+              state: "webPortOpen"
               doMore:
-                action: "goTo"
-                destination: woodsEdgeHttps
-        else: "The massive door stubbornly refuses to do much of anything. You
-                 stare at it for a while, trasfixed, before collecting your wits
-                 and trying to come up with another plan."
+                action: "clearLine"
+                doMore:
+                  action: "goTo"
+                  destination: woodsEdgeHttps
+          else: "The massive door stubbornly refuses to do much of anything. You
+                   stare at it for a while, trasfixed, before collecting your wits
+                   and trying to come up with another plan."
     look:
       default:
         - "You are among the server racks. This place is a bit like a maze."
         - "In front of you to the south is a massive brick WALL. There is a heavy metal
            door in the wall with a SIGN above it."
-      door: "Another one of those thick steel security doors. Very solid. There doesn't
-             seem to be any handle or mechanism that would let you even try to open it."
+      door:
+        - "Another one of those thick steel security doors. Very solid. "
+        - action: "condition"
+          test: [webPortOpen]
+          state: [true]
+          if: "Bright sunlight streams in through the open door."
+          else: "There doesn't seem to be any handle or mechanism that would let you even try to open it."
       sign: "The sign just says '443'"
       wall: "A massive brick wall. This thing could definitely stop a fire. It's almost
              like it's some sort of anti-fire wall. Yeah, that sounds about right."
@@ -478,10 +490,71 @@ places:
     states: {}
     objects: []
     directions:
+      east:
+        place: woodsEdgeHttp
+      west: "Going that way would leave you endlessly wandering in the wrong direction.
+             Spoiler Alert: you'll get to where you need to go if you stick to the paths."
       north:
-        place: data9
+        action: "condition"
+        test: [webPortOpen]
+        state: [true]
+        if:
+          action: "goTo"
+          destination: data9
+        else:
+          action: "condition"
+          test: [{item: certificate}]
+          state: [true]
+          if:
+            action: "text"
+            text: "The SHINY GOLD SEAL on the SSL CERTIFICATE glows with a blinding
+                   light. A deep rumble emanates from within the thick steel of the
+                   door before it slowly opens with a loud hiss. You step through
+                   the door."
+            doMore:
+              action: "setTrue"
+              state: "webPortOpen"
+              doMore:
+                action: "clearLine"
+                doMore:
+                  action: "goTo"
+                  destination: data9
+          else: "The massive door stubbornly refuses to do much of anything. You seem
+                 to have locked yourself out somehow."
     look:
-      default: "Outside. Bright Sun"
+      default:
+        - "You step through the door into the blinding daylight. As your eyes adjust, you
+           see that you are standing at the edge of a grass field. Dirt paths lead away from
+           you to the east and south. "
+        - "The high brick WALL of the data center extends as far as you can see to the east and west. "
+        - action: "condition"
+          test: [webPortOpen]
+          state: [true]
+          if: "There is a SIGN above an open, heavy steel door beyond which is too dark to see."
+          else: "There is a heavy steel door set into the brick wall with a SIGN above it."
+      door:
+        - "Another one of those thick steel security doors. Very solid. "
+        - action: "condition"
+          test: [webPortOpen]
+          state: [true]
+          if: "Despit its immense weight, it swings easily on it's hinge."
+          else: "There doesn't seem to be any handle or mechanism that would let you even try to open it."
+      sign: "The sign just says '443'"
+      wall: "A massive brick wall. This thing could definitely stop a fire. It's almost
+             like it's some sort of anti-fire wall. Yeah, that sounds about right."
+    actions:
+      close/lock:
+        door:
+          action: "condition"
+          test: [webPortOpen]
+          state: [true]
+          if: "The door is already closed and locked."
+          else:
+            action: "setFalse"
+            state: "webPortOpen"
+            doMore:
+              action: "text"
+              text: "The heavy steel door slams shut. You can hear an internal mechanism lock with a loud hiss."
 
 # * This place is absolutely like a maze
 # * This place is definitely a maze
