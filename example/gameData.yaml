@@ -144,7 +144,12 @@ places:
                          down. The door releases from the magnet and slowly swings open
                          under its own weight."
       unlock:
-        door: "Come on now! That's too easy! You're still stuck in this room."
+        door:
+          action: "condition"
+          test: [doorLocked]
+          state: [true]
+          if: "Come on now! That's too easy! You're still stuck in this room."
+          else: "You aleady did that when you turned off the power! Come on now, pay attention."
       open:
         door:
           action: "type"
@@ -154,8 +159,18 @@ places:
           action: "type"
           command: "look note"
       exit:
-        default: "Yeah...that's kind of the point of this whole puzzle.
-                 But you're going to have to be more clever than that!"
+        default:
+          action: "condition"
+          test: [doorLocked]
+          state: [true]
+          if: "Yeah...that's kind of the point of this whole puzzle.
+               But you're going to have to be more clever than that!
+               <br><br>Wait, are you trying to quit this program?
+               Oh...well, that's a bummer. I don't know, I guess just
+               hit your browser back button or whatever."
+          else:
+            action: "type"
+            command: "go south"
       take:
         note: "You should probably leave that here."
       flip:
@@ -276,7 +291,7 @@ places:
       default:
         - "You are in a long east/west hallway among endless rows of server
            racks, too tall to see over. \"I could get lost in here,\" you think
-           to yourself, and you are correct."
+           to yourself, and you are correct. "
         - action: "condition"
           test: [powerOn]
           state: [true]
@@ -460,6 +475,18 @@ places:
         door:
           action: "type"
           command: "go south"
+      close/lock:
+        door:
+          action: "condition"
+          test: [webPortOpen]
+          state: [true]
+          if:
+            action: "setFalse"
+            state: "webPortOpen"
+            doMore:
+              action: "text"
+              text: "The heavy steel door slams shut. You can hear an internal mechanism lock with a loud hiss."
+          else: "The door is already closed and locked."
 
 # Data10
   data10:
@@ -493,7 +520,9 @@ places:
       east:
         place: woodsEdgeHttp
       west: "Going that way would leave you endlessly wandering in the wrong direction.
-             Spoiler Alert: you'll get to where you need to go if you stick to the paths."
+             <br>Spoiler Alert: you'll get to where you need to go if you stick to the paths.
+             <br>Realtalk Alert: it takes too much work to make fun extra bits that aren't
+             part of the plot."
       north:
         action: "condition"
         test: [webPortOpen]
@@ -548,13 +577,13 @@ places:
           action: "condition"
           test: [webPortOpen]
           state: [true]
-          if: "The door is already closed and locked."
-          else:
+          if:
             action: "setFalse"
             state: "webPortOpen"
             doMore:
               action: "text"
               text: "The heavy steel door slams shut. You can hear an internal mechanism lock with a loud hiss."
+          else: "The door is already closed and locked."
 
 # * This place is absolutely like a maze
 # * This place is definitely a maze

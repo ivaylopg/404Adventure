@@ -19,11 +19,14 @@
 */
 
 
-
+// TO Do:
 // Generic Hints
 // Fix spacing in arrays
 // Create gameOver/death methods
 // store command history in array?
+// grey-out history to make easeier to read?
+// More randomized errors (i.e. for look at and go commands)
+// separate intro for first time arrival
 
 /////////////////////////
 // Setup
@@ -126,8 +129,8 @@ function Game(gameData, gameContainer) {
     // If you got here, something has gone wrong...
     console.error("Error creating game DOM");
 
-    // Destroy any leftover game setup
-    //container.first().html('');
+    // ...so destroy any leftover game setup:
+    // container.first().html('');
     container.innerHTML = null;
   }
 
@@ -247,7 +250,7 @@ function Game(gameData, gameContainer) {
 
     // Custom Place Commands
 
-    // look for match inside this room's 'actions' object and assign result to var
+    // look for match inside this room's 'actions' object and assign result to command var
     else if (player.position.actions !== undefined && (command = matchKey(command,player.position.actions)) && command !== "" && command !== undefined) {
       parts[0] = command;
       //showText(parts)
