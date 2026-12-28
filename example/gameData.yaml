@@ -34,7 +34,7 @@ intro: "You stare at nothing. A blank screen with a blinking cursor.
 allowedExternalInput:
   - "help"
 missingPlace: "There's nothing there yet."
-noHint: "No hints for this spot. Try LOOKING around."
+noHint: "Try LOOKING around."
 deadMessage: "You are dead. Tough luck, dude. Acceptable commands are RESTART and RESTORE."
 
 ################

@@ -205,5 +205,5 @@ test("missing rooms and missing hints still print something", () => {
   const game = startGame();
   assert.match(game.say("use computer"), /nothing there yet/);
   game.sayAll("use switch", "s");
-  assert.match(game.say("hint"), /No hints for this spot/);
+  assert.match(game.say("hint"), /Try LOOKING around/);
 });
