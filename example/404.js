@@ -7,7 +7,14 @@
 
   // Add listener for game events
   window.addEventListener("gameEvent", function(e) {
-    console.log(e.detail)
+    // remember the win, so that the rest of the website can show a badge
+    if (e.detail === "win") {
+      try {
+        localStorage.setItem("404adventure", JSON.stringify(game.getProgress()));
+      } catch (error) {
+        console.warn("Could not store the win", error);
+      }
+    }
   });
 
   // Add help link
