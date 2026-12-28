@@ -638,6 +638,10 @@ function Game(gameData, gameContainer) {
       }
     });
 
+    // keeps sentences apart when the next text continues the same paragraph.
+    // The browser hides the space when a new line follows.
+    span.appendChild(document.createTextNode(" "));
+
     // where the new text starts, for entries that should be read from the top
     const textTop = output.offsetHeight + input.offsetHeight;
     output.appendChild(span);

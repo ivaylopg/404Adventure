@@ -194,6 +194,13 @@ test("clicking the game focuses the input", () => {
   assert.strictEqual(game.input.focusCount, before + 1);
 });
 
+test("consecutive pieces of text are separated by a space", () => {
+  const game = startGame();
+  // say() puts a line break between pieces, which the browser would not show
+  const paragraph = game.say("look").replaceAll("\n", "");
+  assert.match(paragraph, /to the south\. A metal PIPE/);
+});
+
 test("missing rooms and missing hints still print something", () => {
   const game = startGame();
   assert.match(game.say("use computer"), /nothing there yet/);
