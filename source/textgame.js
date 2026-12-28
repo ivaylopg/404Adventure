@@ -551,7 +551,9 @@ function Game(gameData, gameContainer) {
       }
       return currentRoom().states[thingToTest] ?? state.states[thingToTest] ?? false;
     });
-    return results.sort().join(",") === condition.state.sort().join(",");
+    // each test must match the wanted value in the same position
+    return results.length === condition.state.length &&
+      results.every((result, index) => result === condition.state[index]);
   }
 
   // Returns the first entry of the haystack that contains one of the needles as
