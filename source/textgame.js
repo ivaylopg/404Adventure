@@ -19,31 +19,21 @@
 */
 
 
-// TO Do:
-// Generic Hints
-// Fix spacing in arrays
-// Create gameOver/death methods
-// store command history in array?
-// grey-out history to make easeier to read?
-// More randomized errors (i.e. for look at and go commands)
-// separate intro for first time arrival
-
-/////////////////////////
-// Setup
-
 function Game(gameData, gameContainer) {
-  // Class Globals
-  var container, input, output;
-  //var self = this;
-  //var gameData = gameData;
+  const directionNames = ["north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest", "up", "down"];
+  // abbreviations, in the same order as directionNames
+  const directionAbbreviations = ["n", "s", "e", "w", "ne", "nw", "se", "sw", "u", "d"];
+  const fillerArticles = ["a", "the", "some", "an"];
+  const unknownCommandResponses = [
+    "I don't know what that means.",
+    "I don't understand that.",
+    "I don't think you can do that here."
+  ];
+  const notSeenResponse = "You don't see that here...are you sure you're not seeing things?";
 
-  var possibleDirections = ["north","south","east","west","northeast","northwest","southeast","southwest","up","down"]
+  let container, input, output;
 
-  // abbreviations of corresponding index in directions array
-  var abbrPossDirections = ["n","s","e","w","ne","nw","se","sw","u","d"]
-
-  // object to store player state
-  var player = {
+  let player = {
     score: 0,
     moves: 0,
     inventory: [],
@@ -51,44 +41,34 @@ function Game(gameData, gameContainer) {
     position: "",
     objectStates: {},
     roomStates: {}
-  }
-
-  // make it happen
-  setup();
-
-
-  ///////////////////////////////////////////
-  // Thank you Douglas Crockford for this simple explanation of how to do
-  // public/private members in JS: http://javascript.crockford.com/private.html
-
+  };
 
   ///////////////////////////////////////////
   // Public methods
 
-  this.externalInput = function(externalInput,clearLine) {
-    var extInput;
-    if (gameData.allowedExternalInput !== undefined) {
-      extInput = externalInput.replace("&nbsp;"," ").toLowerCase().trim();
-      if (gameData.allowedExternalInput.indexOf(extInput) !== -1) {
-        processInput(extInput,clearLine);
-      }
+  // lets the host page send one of the commands listed in allowedExternalInput
+  this.externalInput = function(text, clearLine) {
+    if (gameData.allowedExternalInput === undefined) {
+      return;
     }
-  }
+    const command = text.replace("&nbsp;", " ").toLowerCase().trim();
+    if (gameData.allowedExternalInput.includes(command)) {
+      processInput(command, clearLine);
+    }
+  };
 
   this.focus = function() {
     input.focus();
-  }
+  };
 
   ///////////////////////////////////////////
-  // Private methods
+  // Setup
 
+  // Creates the history and input elements inside the element with the ID given
+  // by the user, falling back to "#theGame"
   function setup() {
-    // Create the input box and game history inside the element with the ID specified by the user.
-    // Defaults to "#theGame" if no element is provided or if it the ID cannot be found in the DOM.
-    //container = $(container).length > 0 && $(container) || $("#theGame");
     container = document.getElementById(gameContainer) || document.getElementById("theGame");
-    // Double-check that the container could be found. If not, throw error
-    if (container === null || container === undefined) {
+    if (!container) {
       console.error("Error creating game DOM");
       return;
     }
@@ -96,394 +76,241 @@ function Game(gameData, gameContainer) {
 
     input = document.getElementById("input");
     output = document.getElementById("history");
-
-    try {
-     // add a keypress listener to the page to register ENTER and RETURN
-      document.addEventListener('keypress', function(e) {
-        if (e.charCode === 13) {
-          e.preventDefault();
-          processInput();
-        }
-      });
-      document.addEventListener('keydown', function(e) {
-        if (e.which >= 37 && e.which <= 40) {
-          e.preventDefault();
-        }
-      });
-
-      // add a click listener to the game DIV to focus text input
-      //container[0].addEventListener('click', function() {
-      container.addEventListener('click', function() {
-        focus();
-      });
-
-      //if (input.length && output.length) {
-      if (input !== null && output !== null) {
-        startGame();
-        return;
-      }
-    } catch (e) {
-      console.error(e)
+    if (!input || !output) {
+      console.error("Error creating game DOM");
+      container.innerHTML = "";
+      return;
     }
 
-    // If you got here, something has gone wrong...
-    console.error("Error creating game DOM");
+    addListeners();
+    startGame();
+  }
 
-    // ...so destroy any leftover game setup:
-    // container.first().html('');
-    container.innerHTML = null;
+  function addListeners() {
+    // ENTER and RETURN submit the command
+    document.addEventListener("keypress", function(e) {
+      if (e.charCode === 13) {
+        e.preventDefault();
+        processInput();
+      }
+    });
+    // the arrow keys would move the caret away from the drawn cursor
+    document.addEventListener("keydown", function(e) {
+      if (e.which >= 37 && e.which <= 40) {
+        e.preventDefault();
+      }
+    });
+    // clicking anywhere on the game should focus the text input
+    container.addEventListener("click", function() {
+      focus();
+    });
   }
 
   function startGame() {
-    // focus text input:
     input.focus();
-    // Take player to first location
-    showText(gameData.intro,false);
-    arrive(gameData.start,false);
+    showText(gameData.intro, false);
+    arrive(gameData.start, false);
   }
 
   /////////////////////////
-  // Game Logic
+  // Input
 
-  function processInput(internalInput,clearLine) {
-    //var newText = $("<div>").text($(".input").text()).html();
-
-    // the program could pass 'input' here internally
-    //var newText = internalInput || input.text();
-    var newText = internalInput || input.innerHTML;
-    if (newText !== "") {
-      // split at (including auto-created '&nbsp;' strings);
-      var parts = newText.toLowerCase().trim().split(/&nbsp;|\s/);
-      // trim any leftover space from individual elements:
-      for (var i = 0, l = parts.length; i < l; i++) {
-        parts[i] = parts[i].trim();
-      }
-      // clear empty or undefined elements:
-      //parts = $.grep(parts,function(n){ return (n != "" && n != undefined) || n });
-      //parts = parts.filter(function(n) { return (n != "" && n != undefined) || n });
-      parts = parts.filter(function(n) { return n !== "" && n !== undefined });
-
-      // if the input came directly from the user, clear
-      // the field and count it as a 'move';
-      if (internalInput === undefined) {
-        // Except DON'T count it as a move if the move
-        // was to show the score...
-        if (parts[0] !== 'score') {
-          player.moves += 1;
-        }
-      }
-      if (internalInput === undefined || clearLine === true) {
-        //input.text('');
-        clear();
-        var cleanText = parts.join(" ");
-        showText("> " + cleanText + "<br>",true,"longWord");
-      }
-      interpretInput(parts);
+  // internalInput is a command issued by the game itself. Without it, the text
+  // is read from the input field and counts as a move.
+  function processInput(internalInput, clearLine) {
+    const newText = internalInput || input.innerHTML;
+    if (newText === "") {
+      return;
     }
+    const parts = splitIntoWords(newText);
+
+    if (internalInput === undefined && parts[0] !== "score") {
+      player.moves += 1;
+    }
+    if (internalInput === undefined || clearLine === true) {
+      clearInput();
+      showText(`> ${parts.join(" ")}<br>`, true, "longWord");
+    }
+    interpretInput(parts);
+  }
+
+  function splitIntoWords(text) {
+    return text.toLowerCase().trim().split(/&nbsp;|\s/).map((word) => word.trim()).filter((word) => word !== "");
+  }
+
+  function isDirection(word) {
+    return directionNames.includes(word) || directionAbbreviations.includes(word);
   }
 
   function interpretInput(parts) {
     if (parts.length < 1) {
-      return
-    }
-
-    var command = parts[0];
-
-    // Global Commands /////////////////////////
-
-    // ABOUT
-    if (command === "about" || command === "info") {
-      showText(gameData.about);
-    }
-
-    // HELP
-    else if (command === "help") {
-      interpretAction(gameData.help);
-    }
-
-    // SHOW SCORE
-    else if (command === "score") {
-      showScore();
-    }
-
-    // SHOW INVENTORY
-    else if (["inventory","i"].indexOf(command) !== -1) {
-      listInventory();
-    }
-
-    // SAVE
-    else if (command === "save") {
-      saveGame()
-    }
-
-    // LOAD
-    else if (command === "load" || command === "restore") {
-      loadGame(parts);
-    }
-
-    // DROP
-    else if (command === "drop") {
-      dropObject(parts)
-    }
-
-    // Place-Specific Commands //////////////////
-
-    // GO
-    else if (command === "go" || possibleDirections.indexOf(command) !== -1 || abbrPossDirections.indexOf(command) !== -1) {
-      goSomewhere(parts);
-    }
-
-    // LOOK
-    else if (command === "look") {
-      lookAt(parts);
-    }
-
-    // HINT
-    else if (command === "hint") {
-      showText(player.position.hint);
-    }
-
-    // TAKE
-    else if (command === "take") {
-      takeObject(parts)
-    }
-
-    // Custom Place Commands
-
-    // look for match inside this room's 'actions' object and assign result to command var
-    else if (player.position.actions !== undefined && (command = matchKey(command,player.position.actions)) && command !== "" && command !== undefined) {
-      parts[0] = command;
-      //showText(parts)
-      parseCustomAction(parts)
-    }
-
-    // Default
-    else {
-      var cannedResponses = [
-        "I don't know what that means.",
-        "I don't understand that.",
-        "I don't think you can do that here."
-      ]
-      var aCannedResponse = chooseRandomFromArray(cannedResponses)
-      showText(aCannedResponse);
-    }
-  }
-
-  function parseCustomAction(parts) {
-    if (player.position.actions[parts[0]] === undefined) {
-      // There is no matching action
       return;
     }
-    var customAction = player.position.actions[parts[0]]
+    const command = parts[0];
 
-    var key = parts[1] ? matchKey(parts[1], customAction) : ""
-    var result;
+    // commands that work everywhere
+    if (command === "about" || command === "info") {
+      showText(gameData.about);
+    } else if (command === "help") {
+      interpretAction(gameData.help);
+    } else if (command === "score") {
+      showScore();
+    } else if (command === "inventory" || command === "i") {
+      listInventory();
+    } else if (command === "save") {
+      saveGame();
+    } else if (command === "load" || command === "restore") {
+      loadGame(parts);
+    } else if (command === "drop") {
+      dropObject(parts);
+    }
+    // commands that depend on the current room
+    else if (command === "go" || isDirection(command)) {
+      goSomewhere(parts);
+    } else if (command === "look") {
+      lookAt(parts);
+    } else if (command === "hint") {
+      showText(player.position.hint);
+    } else if (command === "take") {
+      takeObject(parts);
+    } else if (!runRoomAction(parts)) {
+      showText(chooseRandomFromArray(unknownCommandResponses));
+    }
+  }
+
+  // Runs one of this room's custom 'actions'. Returns false if the room has no
+  // action for the verb.
+  function runRoomAction(parts) {
+    const actions = player.position.actions;
+    if (actions === undefined) {
+      return false;
+    }
+    const verbKey = matchKey(parts[0], actions);
+    if (!verbKey) {
+      return false;
+    }
+    const verbActions = actions[verbKey];
 
     if (parts.length === 1) {
-      // one-word actions should look for 'default' key, if it exists
-      if (customAction.default === undefined) {
-        showText("What are you trying to " + parts[0] + "?");
+      // one-word commands use the 'default' key, if it exists
+      if (verbActions.default === undefined) {
+        showText(`What are you trying to ${verbKey}?`);
       } else {
-        result = customAction.default
+        interpretAction(verbActions.default);
       }
-    } else if (key === "" || customAction[key] === undefined) {
-      showText("I don't think you can do that here...")
+      return true;
+    }
+
+    const targetKey = matchKey(parts[1], verbActions);
+    if (!targetKey || verbActions[targetKey] === undefined) {
+      showText("I don't think you can do that here...");
     } else {
-      result = customAction[key]
+      interpretAction(verbActions[targetKey]);
     }
-
-    if (result === undefined) { return }
-    //doAction(result);
-    interpretAction(result);
+    return true;
   }
 
-  function interpretAction(object,breakLines) {
-    if (object === undefined) { return }
-    var br = false;
-    if (breakLines === true) {
-      br = true;
-    }
+  /////////////////////////
+  // Actions
 
-    // The value of the action/key can be an Array, 'Action', or String
-    if (object instanceof Array) {
-      var outputText = processArray(object);
-      if (outputText !== "") { showText(outputText,br) }
-    } else if (object.action !== undefined) {
-      doAction(object,br);
-    } else if (typeof object === 'string') {
-      showText(object,br);
+  // one handler for each action type that can appear in the game data
+  const actionHandlers = {
+    goTo: (action) => arrive(action.destination),
+    type: (action) => processInput(action.command),
+    text: (action, breakLines) => showText(action.text, action.breakLine || breakLines, action.style || undefined, action.scroll || undefined),
+    breakLine: () => showText("", true),
+    clearLine: () => showText("<br>", true),
+    random: (action) => interpretAction(chooseRandomFromArray(action.choices)),
+    toggle: (action) => updateState(action.state, "toggle"),
+    setFalse: (action) => updateState(action.state, false),
+    setTrue: (action) => updateState(action.state, true),
+    condition: (action, breakLines) => interpretAction(evaluateCondition(action) ? action.if : action.else, breakLines),
+    emitEvent: (action) => emitEvent(action.detail),
+    achievement: awardAchievement,
+    score: awardScore,
+    startCount: startCount,
+    stopCount: stopCount,
+    checkCount: (action) => interpretAction(getCountAction(action.checks))
+  };
+
+  // an entry in the game data can be a list, an action, or plain text
+  function interpretAction(entry, breakLines) {
+    if (entry === undefined) {
+      return;
+    }
+    const br = breakLines === true;
+
+    if (Array.isArray(entry)) {
+      entry.forEach((item) => interpretAction(item, false));
+    } else if (entry.action !== undefined) {
+      doAction(entry, br);
+    } else if (typeof entry === "string") {
+      showText(entry, br);
     }
   }
 
-  function doAction(object,breakLines) {
-    if (object === undefined) { return }
-    var br = false;
-    if (breakLines === true) {
-      br = true;
+  function doAction(action, breakLines) {
+    if (Object.hasOwn(actionHandlers, action.action)) {
+      actionHandlers[action.action](action, breakLines);
     }
-
-    // Go To - instantly take player to 'destination'
-    if (object.action === "goTo") {
-      arrive(object.destination);
-    }
-
-    // Type - act as if player has typed a command into the game
-    else if (object.action === "type") {
-      processInput(object.command);
-    }
-
-    // Text - display text
-    else if (object.action === "text") {
-      var breakLine,style,scroll;
-      if (object.breakLine) {
-        breakLine = object.breakLine;
-      } else {
-        breakLine = br;
-      }
-      if (object.style) {
-        style = object.style;
-      }
-      if (object.scroll) {
-        scroll = object.scroll;
-      }
-      showText(object.text,breakLine,style,scroll);
-    }
-
-    // Add a line break
-    else if (object.action === "breakLine") {
-      showText("",true);
-    }
-
-    // Add a clear line
-    else if (object.action === "clearLine") {
-      showText("<br>",true);
-    }
-
-    // Choose Random
-    else if (object.action === "random") {
-      interpretAction(chooseRandomFromArray(object.choices));
-    }
-
-    // Toggle - toggle value of 'state'
-    else if (object.action === "toggle") {
-      updateState(object.state,"toggle");
-    }
-
-    // Set state to 'false'
-    else if (object.action === "setFalse") {
-      updateState(object.state,false)
-    }
-
-    // Set state to 'true'
-    else if (object.action === "setTrue") {
-      updateState(object.state,true)
-    }
-
-    // Check the status of a state
-    else if (object.action === "condition") {
-      var state = evaluateCondition(object);
-      if (state !== undefined) {
-        if (state) {
-          interpretAction(object.if,br);
-        } else {
-          interpretAction(object.else,br);
-        }
-      }
-    }
-
-    // Emit event
-    else if (object.action === "emitEvent") {
-      emitEvent(object.detail);
-    }
-
-    // Update Achievement
-    else if (object.action === "achievement") {
-      if (object.description !== undefined) {
-        showText('Achievement unlocked: ' + object.description + "<br>",true,"highlight2");
-        player.achievements.push(object.description);
-      }
-
-      if (object.points !== undefined) {
-        player.score += object.points;
-        showScore();
-      }
-
-    }
-
-    // Modify Score
-    else if (object.action === "score") {
-      if (object.text !== undefined) {
-        showText(object.text,true,"highlight2");
-      }
-
-      if (object.points !== undefined) {
-        player.score += object.points;
-        showScore();
-      }
-    }
-
-    // Start counting
-    else if (object.action === "startCount") {
-      startCount();
-    }
-
-    // Stop counting
-    else if (object.action === "stopCount") {
-      stopCount();
-    }
-
-    // Check count
-    else if (object.action === "checkCount") {
-      interpretAction(getCountAction(object.checks))
-    }
-
-    //////////
-
     // chain actions together
-    if (object.doMore !== undefined) {
-      interpretAction(object.doMore,br);
+    if (action.doMore !== undefined) {
+      interpretAction(action.doMore, breakLines);
     }
   }
 
-  function processArray(array) {
-    if (array instanceof Array === false) { return }
-    for (var i = 0, l = array.length; i < l; i++) {
-      interpretAction(array[i],false);
+  function awardAchievement(action) {
+    if (action.description !== undefined) {
+      showText(`Achievement unlocked: ${action.description}<br>`, true, "highlight2");
+      player.achievements.push(action.description);
+    }
+    addPoints(action.points);
+  }
+
+  function awardScore(action) {
+    if (action.text !== undefined) {
+      showText(action.text, true, "highlight2");
+    }
+    addPoints(action.points);
+  }
+
+  function addPoints(points) {
+    if (points !== undefined) {
+      player.score += points;
+      showScore();
     }
   }
+
+  /////////////////////////
+  // Save and load
 
   function saveGame() {
-    showText("Copy text...")
-    //Slow + Expensive way to copy by value instead of by reference:
-    var saveData = JSON.parse(JSON.stringify(player));
-    saveData.position = null;
-    var saveOutput = window.base32.encode(JSON.stringify(saveData));
-    //console.log(saveOutput);
-    //showText(saveOutput,true,'longWord');
-    window.prompt("Copy to clipboard: Ctrl+C, Enter", saveOutput);
+    showText("Copy text...");
+    const saveData = { ...player, position: null };
+    window.prompt("Copy to clipboard: Ctrl+C, Enter", window.base32.encode(JSON.stringify(saveData)));
   }
 
   function loadGame(parts) {
-    //showText("Will Load Game")
     if (parts.length <= 1) {
       showText("Please paste-in the data code");
-    } else {
-      try {
-        var data = window.base32.decode(parts[1])
-        data = JSON.parse(data)
-
-        if (data.positionString !== undefined && data.score !== undefined) {
-          player = data;
-          clearHistory();
-          arrive(player.positionString,true);
-        } else {
-          showText("Error loading data.",false,'highlight1');
-        }
-      } catch (e) {
-        showText("Error loading data.",false,'highlight1');
+      return;
+    }
+    try {
+      const data = JSON.parse(window.base32.decode(parts[1]));
+      if (data.positionString !== undefined && data.score !== undefined) {
+        player = data;
+        clearHistory();
+        arrive(player.positionString, true);
+      } else {
+        showText("Error loading data.", false, "highlight1");
       }
+    } catch (e) {
+      showText("Error loading data.", false, "highlight1");
     }
   }
+
+  /////////////////////////
+  // Move counting
 
   function startCount() {
     player.countStart = player.moves;
@@ -493,470 +320,277 @@ function Game(gameData, gameContainer) {
     player.countStart = undefined;
   }
 
+  // moves since startCount, or undefined if nothing is being counted
   function getCount() {
-    // if player.countStart != undefined, return moves since countStart, else return undefined
     return player.countStart ? player.moves - player.countStart : undefined;
   }
 
-  function getCountAction(object) {
-    var count = getCount();
-    if (!count) { return object.default }
-    var keys = Object.keys(object);
-    var max = -1;
-    for (var i = keys.length - 1; i >= 0; i--) {
-      var condition = parseInt(keys[i]);
-      if (Number.isNaN(condition)) {
-        continue;
-      } else if (count >= condition && condition > max) {
-        max = condition;
-      }
+  // picks the entry with the highest threshold that the count has reached
+  function getCountAction(checks) {
+    const count = getCount();
+    if (!count) {
+      return checks.default;
     }
-    if (max === -1) {
-      return object.default
-    }
-    //else:
-    return object[max.toString()]
+    const reached = Object.keys(checks)
+      .map((key) => parseInt(key, 10))
+      .filter((threshold) => !Number.isNaN(threshold) && count >= threshold);
+    return reached.length === 0 ? checks.default : checks[Math.max(...reached)];
   }
 
   /////////////////////////
   // Verbs
 
   function goSomewhere(parts) {
-    var direction = "";
+    let direction = "";
     if (parts[0] === "go" && parts.length <= 1) {
-      showText('Which way would you like to go?')
+      showText("Which way would you like to go?");
       return;
     } else if (parts[0] === "go") {
-      direction = parts[1]
+      direction = parts[1];
     } else if (parts.length === 1) {
-      direction = parts[0]
+      direction = parts[0];
     }
 
     // convert known abbreviations to full words
-    if (abbrPossDirections.indexOf(direction) !== -1) {
-      direction = possibleDirections[abbrPossDirections.indexOf(direction)]
+    if (directionAbbreviations.includes(direction)) {
+      direction = directionNames[directionAbbreviations.indexOf(direction)];
     }
 
-    if (player.position === undefined) {
-      console.error("'player.position' is undefined");
-    } else if (player.position.directions[direction] === undefined) {
+    const exit = player.position.directions[direction];
+    if (exit === undefined) {
       showText("You can't go that way");
-    } else if (player.position.directions[direction].place === undefined) {
-      interpretAction(player.position.directions[direction]);
+    } else if (exit.place === undefined) {
+      interpretAction(exit);
     } else {
-      arrive(player.position.directions[direction].place);
+      arrive(exit.place);
     }
   }
 
-  function arrive(destination, willShowText) {
-    if (gameData.places[destination] === undefined || gameData.places[destination] === null) {
-      console.error("Destination does not exist!")
-    } else {
-      // store player position:
-      player.position = gameData.places[destination];
-      player.positionString = destination;
-
-      // create persistent copies of important data:
-      player.objectStates[destination] = {
-        objects: player.position.objects,
-        specialTake: player.position.specialTake,
-        specialDrop: player.position.specialDrop
-      }
-
-      player.roomStates[destination] = player.position.states;
-
-      // console.log(player)
-
-      if (willShowText === true || willShowText === undefined) {
-        processInput("look");
-        //interpretAction(player.position.look.default,true);
-      }
+  function arrive(destination, willShowText = true) {
+    if (!gameData.places[destination]) {
+      console.error("Destination does not exist!");
+      return;
     }
+    player.position = gameData.places[destination];
+    player.positionString = destination;
+
+    player.objectStates[destination] = {
+      objects: player.position.objects,
+      specialTake: player.position.specialTake,
+      specialDrop: player.position.specialDrop
+    };
+    player.roomStates[destination] = player.position.states;
+
+    if (willShowText) {
+      processInput("look");
+    }
+  }
+
+  function currentRoomItems() {
+    return player.objectStates[player.positionString];
   }
 
   function lookAt(parts) {
-    var object = ""
-    var key = ""
-
-    // "look" by itself prints the default
-    if (parts.length === 1) {
-      key = "default";
-    }
-
-    // treat "look around" same as "look"
-    else if (parts.length === 2 && parts[1] === "around") {
-      key = "default";
-    }
-
-    // "look at" needs an object
-    else if (parts.length === 2 && parts[1] === "at") {
+    // "look" and "look around" describe the room
+    const isWholeRoom = parts.length === 1 || (parts.length === 2 && parts[1] === "around");
+    if (parts.length === 2 && parts[1] === "at") {
       showText("Look at WHAT?");
       return;
     }
 
-    // "look XXXX" sets 'object' to XXXX
-    else if (parts.length >= 2 && parts[1] !== "at") {
-      object = parts[1]
-    }
+    // otherwise "look XXXX" or "look at XXXX"
+    const target = parts[1] === "at" ? parts[2] : parts[1];
+    const key = isWholeRoom ? "default" : matchKey(target, player.position.look);
 
-    // "look at XXXX" sets 'object' to XXXX
-    else if (parts.length > 2 && parts[1] === "at") {
-      object = parts[2]
+    if (!key || player.position.look[key] === undefined) {
+      showText(notSeenResponse);
+      return;
     }
-
-    else {
-      object = "default";
-    }
-
-    if (key === undefined || key === "") {
-      key = matchKey(object, player.position.look);
-    }
-
-    if (key === "" || player.position.look[key] === undefined || key === undefined) {
-      showText("You don't see that here...are you sure you're not seeing things?")
-    } else {
-      var value = player.position.look[key];
-      interpretAction(value);
-      if (key === "default") {
-        for (var i = 0, l = player.objectStates[player.positionString].objects.length; i < l; i++) {
-          showText("There is " + player.objectStates[player.positionString].objects[i].toUpperCase() + " here.",false);
-        }
-      }
+    interpretAction(player.position.look[key]);
+    if (key === "default") {
+      currentRoomItems().objects.forEach((object) => showText(`There is ${object.toUpperCase()} here.`, false));
     }
   }
 
   function takeObject(parts) {
     if (parts.length === 1) {
-      showText("What do you want to take?")
-    } else {
-      var result = matchWholeWord(parts,player.objectStates[player.positionString].objects);
-
-      if (result !== undefined && result.object !== undefined && result.index !== undefined) {
-        player.inventory.push(result.object);
-        player.objectStates[player.positionString].objects.splice(result.index, 1);
-
-        if (!specialTake(result.object)) {
-          showText("You picked up " + result.object + ".");
-        }
-      } else if (player.position.actions !== undefined && player.position.actions.take !== undefined) {
-        var key = matchKey(parts[1], player.position.actions.take);
-        if (player.position.actions.take[key] === undefined) {
-          showText("You don't see that here...are you sure you're not seeing things?");
-        } else {
-          interpretAction(player.position.actions.take[key])
-        }
-      } else {
-        showText("You don't see that here...are you sure you're not seeing things?");
+      showText("What do you want to take?");
+      return;
+    }
+    const result = matchWholeWord(parts, currentRoomItems().objects);
+    if (result !== undefined) {
+      player.inventory.push(result.object);
+      currentRoomItems().objects.splice(result.index, 1);
+      if (!runSpecial("specialTake", result.object)) {
+        showText(`You picked up ${result.object}.`);
       }
+      return;
+    }
+
+    // the room may have something to say about things that cannot be picked up
+    const takeActions = player.position.actions?.take;
+    const key = takeActions && matchKey(parts[1], takeActions);
+    if (key && takeActions[key] !== undefined) {
+      interpretAction(takeActions[key]);
+    } else {
+      showText(notSeenResponse);
     }
   }
 
   function dropObject(parts) {
     if (parts.length === 1) {
-      showText("What do you want to drop?")
-    } else {
-      var result = matchWholeWord(parts,player.inventory);
-
-      if (result !== undefined && result.object !== undefined && result.index !== undefined) {
-        player.objectStates[player.positionString].objects.push(result.object);
-        player.inventory.splice(result.index, 1);
-        if (!specialDrop(result.object)) {
-          showText("You dropped " + result.object + ".");
-        }
-      } else {
-        showText("You're not carrying that.");
-      }
+      showText("What do you want to drop?");
+      return;
+    }
+    const result = matchWholeWord(parts, player.inventory);
+    if (result === undefined) {
+      showText("You're not carrying that.");
+      return;
+    }
+    currentRoomItems().objects.push(result.object);
+    player.inventory.splice(result.index, 1);
+    if (!runSpecial("specialDrop", result.object)) {
+      showText(`You dropped ${result.object}.`);
     }
   }
 
-  // Repeated functions... To Do: combine these while maintaining direct access to player data
-  function specialTake(object) {
-    var isSpecial = false;
-    if (player.objectStates[player.positionString].specialTake === undefined) { return false }
-    for (var i = 0, l = player.objectStates[player.positionString].specialTake.length; i < l; i++) {
-      if (object.indexOf(player.objectStates[player.positionString].specialTake[i].object) !== -1) {
-        interpretAction(player.objectStates[player.positionString].specialTake[i]);
+  // Rooms can attach a one-off action to taking or dropping a particular object.
+  // Returns true if one ran.
+  function runSpecial(listName, object) {
+    let isSpecial = false;
+    for (const special of currentRoomItems()[listName] ?? []) {
+      if (object.indexOf(special.object) !== -1) {
+        interpretAction(special);
         isSpecial = true;
-        player.objectStates[player.positionString].specialTake[i].object = 0;
+        special.object = 0;
       }
     }
     return isSpecial;
   }
-
-  function specialDrop(object) {
-    var isSpecial = false;
-    if (player.objectStates[player.positionString].specialDrop === undefined) { return false }
-    for (var i = 0, l = player.objectStates[player.positionString].specialDrop.length; i < l; i++) {
-      if (object.indexOf(player.objectStates[player.positionString].specialDrop[i].object) !== -1) {
-        interpretAction(player.objectStates[player.positionString].specialDrop[i]);
-        isSpecial = true;
-        player.objectStates[player.positionString].specialDrop[i].object = 0;
-      }
-    }
-    return isSpecial;
-  }
-  /////////////////////////////////////////////////////////////////////////////////////////
-
-
 
   /////////////////////////
-  // More General Utils:
+  // General utilities
 
-  /*
-  function findObject(object) {
-    for (var i=0, l=player.objectStates[player.positionString].objects.length; i<l; i++) {
-      if (player.objectStates[player.positionString].objects[i].indexOf(object) !== -1) {
-        return true;
-      }
+  // changes a state of the current room, or a global state of that name
+  function updateState(stateName, newValue) {
+    if (stateName === undefined) {
+      return;
     }
-    return false;
-    //return player.position.objects.indexOf(object) === -1 || object === undefined ? false : true;
-  }
-  */
-
-  function updateState(stateToChange,newStatus) {
-    if (stateToChange === undefined) { return undefined }
-
-    var value = player.roomStates[player.positionString][stateToChange]
-    if (value === undefined) {
-      value = gameData.states[stateToChange];
+    const roomStates = player.roomStates[player.positionString];
+    const states = roomStates[stateName] !== undefined ? roomStates : gameData.states;
+    if (states[stateName] === undefined) {
+      console.error(`Could not modify state - '${stateName}' is undefined`);
+      return;
     }
-
-    if (value === undefined) {
-      console.error("Could not modify state - 'state' undefined")
-      return undefined;
-    }
-
-    if (newStatus === "toggle") {
-      value = !value
-    } else if (newStatus === false || newStatus === true) {
-      value = newStatus;
-    } else {
-      console.error("Could not modify state - 'newStatus' unclear")
-      return undefined;
-    }
-
-    if (player.roomStates[player.positionString][stateToChange] !== undefined) {
-      // console.log("toggle room state");
-      // newState = !player.roomStates[player.positionString][stateToChange];
-      player.roomStates[player.positionString][stateToChange] = value;
-      return player.roomStates[player.positionString][stateToChange];
-    } else if (gameData.states[stateToChange] !== undefined) {
-      // console.log("toggle global state")
-      // newState = !gameData.states[stateToChange];
-      gameData.states[stateToChange] = value;
-      return gameData.states[stateToChange];
-    }
-
-    console.error("Could not modify state")
-    return undefined;
+    states[stateName] = newValue === "toggle" ? !states[stateName] : newValue;
   }
 
-  function matchKey(lookFor,inObject) {
-
-    // create an array of the possible keys to look at from the object
-    var keys = Object.keys(inObject);
-
-    // variable to store the correct object key
-    var matchedKey = ""
-
-    if (lookFor === undefined || inObject === undefined) { return undefined }
-
-    // loop through keys array
-    for (var i = 0, l = keys.length; i < l; i++) {
-
-      // don't bother checking the 'default' key, if it exists
-      // This should be caght by the action logic before we
-      // ever start looking for keys
-      if (keys[i] === "default") { continue; }
-
-      // keys are allowed to have mutiple matches, separated by slashes
-      // if this is one of those keys, we have to loop through the SUB-strings
-      if (keys[i].indexOf("/") !== -1) {
-        //create array of sub-keys
-        var splitKeys = keys[i].split("/");
-
-        // nested loop, same as one level up (cue inception music....BOOOOOOM)
-        for (var j = 0, k = splitKeys.length; j < k; j++) {
-          if (splitKeys[j] === lookFor) {
-            // make sure to set 'key' variable to the *whole* key
-            matchedKey = keys[i]
-
-            // break out of nested loop
-            break
-          }
-        }
-
-        //if you found a match, break out of outer for loop
-        if (matchedKey !== "") { break }
-      }
-
-      // if it's not a complex key, just check for equivalence
-      else if (keys[i] === lookFor) {
-        matchedKey = keys[i];
-
-        // break out of loop if you found a match
-        break;
-      }
+  // Finds the key of an object that matches a word. Keys can offer several
+  // words separated by slashes. The 'default' key is never matched.
+  function matchKey(word, inObject) {
+    if (word === undefined) {
+      return undefined;
     }
-
-    return matchedKey;
+    return Object.keys(inObject).find((key) => key !== "default" && key.split("/").includes(word));
   }
 
   function evaluateCondition(condition) {
-    if (condition === undefined || condition === null) {
-      return true;
-    }
-
-    var results = [];
-    for (var i = 0, l = condition.test.length; i < l; i++) {
-      var thingToTest = condition.test[i];
-      if (thingToTest.item === undefined) {
-        var result = player.roomStates[player.positionString][thingToTest] || gameData.states[thingToTest] || false;
-        results.push(result)
-      } else {
-        var item = thingToTest.item.split(" ")
-        if (matchWholeWord(item,player.inventory) === undefined) {
-          results.push(false)
-        } else {
-          results.push(true)
-        }
+    const results = condition.test.map((thingToTest) => {
+      if (thingToTest.item !== undefined) {
+        return matchWholeWord(thingToTest.item.split(" "), player.inventory) !== undefined;
       }
-    }
-
-    if (results.sort().join(',') === condition.state.sort().join(',')) {
-      return true;
-    }
-    return false;
+      return player.roomStates[player.positionString][thingToTest] || gameData.states[thingToTest] || false;
+    });
+    return results.sort().join(",") === condition.state.sort().join(",");
   }
 
-  function matchWholeWord(needleArray,haystackArray) {
-    var object = "";
-    var index = -1;
-    if (needleArray.length < 1) { return undefined }
-    for (var i = 0, l = needleArray.length; i < l; i++) {
-      //needleArray[i];
-      for (var j = 0, k = haystackArray.length; j < k; j++) {
-        if (["a","the","some", "an"].indexOf(needleArray[i]) !== -1) { continue }
-
-        //if (player.position.objects[j].indexOf(needleArray[i]) !== -1) {
-        if (new RegExp("\\b" + needleArray[i] + "\\b").test(haystackArray[j])) {
-          object = haystackArray[j];
-          index = j;
-          break;
-        }
+  // Returns the first entry of the haystack that contains one of the needles as
+  // a whole word
+  function matchWholeWord(needles, haystack) {
+    for (const needle of needles) {
+      if (fillerArticles.includes(needle)) {
+        continue;
       }
-      if (object !== "") { break }
-    }
-    if (object !== "" && index !== -1) {
-      return {object: object, index: index};
+      const index = haystack.findIndex((entry) => new RegExp(`\\b${needle}\\b`).test(entry));
+      if (index !== -1) {
+        return { object: haystack[index], index };
+      }
     }
     return undefined;
   }
 
-  function chooseRandomFromArray(inputArray) {
-    if (inputArray instanceof Array === false) { return undefined }
-    var index = Math.floor(Math.random() * inputArray.length);
-    return inputArray[index];
+  function chooseRandomFromArray(choices) {
+    return choices[Math.floor(Math.random() * choices.length)];
   }
 
   function emitEvent(detail) {
-    var event = new CustomEvent("gameEvent", {
-      detail: detail
-    });
-    window.dispatchEvent(event);
+    window.dispatchEvent(new CustomEvent("gameEvent", { detail }));
   }
 
-
   /////////////////////////
-  // Manage Output
+  // Output
 
-  function showText(text,linebreak,style,scroll) {
-    if (text === undefined) { return }
-
-    if (linebreak === true) {
-      //output.append($("<br>"));
+  function showText(text, lineBreak, style, scroll = "bottom") {
+    if (text === undefined) {
+      return;
+    }
+    if (lineBreak === true) {
       output.appendChild(document.createElement("br"));
     }
 
-    var lineBreaks = text.split("<br>");
-    var span = document.createElement("span");
+    const span = document.createElement("span");
+    span.className = style === undefined ? "historytext" : `historytext ${style}`;
 
-    if (style === undefined) {
-      span.className = "historytext";
-    } else {
-      span.className = "historytext " + style;
-    }
-
-    if (lineBreaks.length > 1) {
-      for (var i = 0, l = lineBreaks.length; i < l; i++) {
-        if (lineBreaks[i] !== "") {
-          span.appendChild(document.createTextNode(lineBreaks[i]));
-        }
-        if (i < l - 1) {
-          span.appendChild(document.createElement("br"));
-        }
+    // only "<br>" is treated as markup, everything else is plain text
+    text.split("<br>").forEach((line, index) => {
+      if (index > 0) {
+        span.appendChild(document.createElement("br"));
       }
-    } else {
-      span.appendChild(document.createTextNode(text));
-    }
+      if (line !== "") {
+        span.appendChild(document.createTextNode(line));
+      }
+    });
 
-    var scrollDest = output.offsetHeight + input.offsetHeight;
-
-    //output.append(span);
+    // where the new text starts, for entries that should be read from the top
+    const textTop = output.offsetHeight + input.offsetHeight;
     output.appendChild(span);
-
-    if (scroll === undefined || scroll === "bottom") {
-      //$('#theGame').scrollTop($('#theGame')[0].scrollHeight);
-      container.scrollTop = container.scrollHeight;
-    } else if (scroll === "top") {
-      container.scrollTop = scrollDest;
-    }
+    container.scrollTop = scroll === "top" ? textTop : container.scrollHeight;
   }
 
-  function clear() {
-    //input.text("");
+  function clearInput() {
     input.innerHTML = "";
   }
 
   function clearHistory() {
-    //input.text("");
     output.innerHTML = "";
   }
 
   function showScore() {
-    showText('Score: ' + player.score + " points after " + player.moves + " moves.",false,"highlight1");
+    showText(`Score: ${player.score} points after ${player.moves} moves.`, false, "highlight1");
   }
 
   function listInventory() {
-    if (player.inventory.length === 0) {
-      showText("You aren't carrying anything.")
-    } else {
-      var inventory = "You are carrying "
-      for (var i = 0, l = player.inventory.length; i < l; i++) {
-        inventory += player.inventory[i];
-        if (i === l - 1) { inventory += "." }
-        else if (i === l - 2) {
-          if (l === 2) { inventory += " and " }
-          else { inventory += ", and " }
-        }
-        else { inventory += ", " }
-      }
-      showText(inventory);
+    const items = player.inventory;
+    if (items.length === 0) {
+      showText("You aren't carrying anything.");
+      return;
     }
+    let list = items.join(", ");
+    if (items.length === 2) {
+      list = items.join(" and ");
+    } else if (items.length > 2) {
+      list = `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
+    }
+    showText(`You are carrying ${list}.`);
   }
 
-} // End 'Game' class
-/////////////////////////////////////////////
-
-
-/* eslint-disable */
-/////////////////////////////////////////////
-// Utils + Polyfills
+  // make it happen
+  setup();
+}
 
 // Crockford base32, used for save codes. It has no case distinction, which
 // matters because everything the player types is lowercased.
-!function() {
+(function() {
   const alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
   // letters that are easy to mistype for a digit
   const lookAlikes = { o: "0", i: "1", l: "1" };
@@ -1000,13 +634,4 @@ function Game(gameData, gameContainer) {
   }
 
   window.base32 = { encode, decode };
-}();
-
-// Base64
-//!function(){function t(t){this.message=t}var r="undefined"!=typeof exports?exports:self,e="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";t.prototype=new Error,t.prototype.name="InvalidCharacterError",r.btoa||(r.btoa=function(r){for(var o,n,a=String(r),i=0,c=e,d="";a.charAt(0|i)||(c="=",i%1);d+=c.charAt(63&o>>8-i%1*8)){if(n=a.charCodeAt(i+=.75),n>255)throw new t("'btoa' failed: The string to be encoded contains characters outside of the Latin1 range.");o=o<<8|n}return d}),r.atob||(r.atob=function(r){var o=String(r).replace(/=+$/,"");if(o.length%4==1)throw new t("'atob' failed: The string to be decoded is not correctly encoded.");for(var n,a,i=0,c=0,d="";a=o.charAt(c++);~a&&(n=i%4?64*n+a:a,i++%4)?d+=String.fromCharCode(255&n>>(-2*i&6)):0)a=e.indexOf(a);return d})}();
-
-// Array IndexOf
-Array.prototype.indexOf||(Array.prototype.indexOf=function(a,b){var c;if(null==this)throw new TypeError('"this" is null or not defined');var d=Object(this),e=d.length>>>0;if(0===e)return-1;if(c=+b||0,1/0===Math.abs(c)&&(c=0),c>=e)return-1;for(c=Math.max(0<=c?c:e-Math.abs(c),0);c<e;){if(c in d&&d[c]===a)return c;c++}return-1});
-
-// Custom Events
-!function(){function a(a,b){b=b||{bubbles:!1,cancelable:!1,detail:void 0};var c=document.createEvent("CustomEvent");return c.initCustomEvent(a,b.bubbles,b.cancelable,b.detail),c}return"function"!=typeof window.CustomEvent&&(a.prototype=window.Event.prototype,void(window.CustomEvent=a))}();
+})();
