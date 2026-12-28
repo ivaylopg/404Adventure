@@ -23,6 +23,7 @@ function Game(gameData, gameContainer) {
   const directionNames = ["north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest", "up", "down"];
   // abbreviations, in the same order as directionNames
   const directionAbbreviations = ["n", "s", "e", "w", "ne", "nw", "se", "sw", "u", "d"];
+  // words that can be left out of a command without changing its meaning
   const fillerArticles = ["a", "the", "some", "an"];
   const unknownCommandResponses = [
     "I don't know what that means.",
@@ -160,7 +161,21 @@ function Game(gameData, gameContainer) {
       clearInput();
       showText(`> ${parts.join(" ")}<br>`, true, "longWord");
     }
-    interpretInput(parts);
+    interpretInput(removeFillerWords(parts));
+  }
+
+  // "go to the north" becomes "go north"
+  function removeFillerWords(parts) {
+    const [command, ...rest] = parts;
+    // save codes must arrive exactly as they were typed
+    if (command === "load" || command === "restore") {
+      return parts;
+    }
+    const meaningful = rest.filter((word) => !fillerArticles.includes(word));
+    if (command === "go" && meaningful[0] === "to") {
+      meaningful.shift();
+    }
+    return command === undefined ? [] : [command, ...meaningful];
   }
 
   function splitIntoWords(text) {
@@ -560,6 +575,7 @@ function Game(gameData, gameContainer) {
   // a whole word
   function matchWholeWord(needles, haystack) {
     for (const needle of needles) {
+      // story text such as {item: "an apple"} can contain articles too
       if (fillerArticles.includes(needle)) {
         continue;
       }
