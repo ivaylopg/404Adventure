@@ -132,7 +132,7 @@ function Game(gameData, gameContainer) {
     });
     // clicking anywhere on the game should focus the text input
     container.addEventListener("click", function() {
-      focus();
+      input.focus();
     });
   }
 
