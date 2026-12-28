@@ -250,7 +250,7 @@ function Game(gameData, gameContainer) {
     if (parts.length === 1) {
       // one-word commands use the 'default' key, if it exists
       if (verbActions.default === undefined) {
-        showText(`What are you trying to ${verbKey}?`);
+        showText(`What are you trying to ${parts[0]}?`);
       } else {
         interpretAction(verbActions.default);
       }
