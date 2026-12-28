@@ -10,38 +10,68 @@ const scriptPath = path.join(__dirname, "example", "gameData.js");
 // a YAML error throws here and fails the build
 const gameData = yaml.load(fs.readFileSync(yamlPath, "utf8"));
 
-// Room names are plain strings in the YAML, so a typo (or a room that has not
-// been written yet) is easy to miss. Collect every `place` and `destination`
-// found anywhere inside a room.
-function findRoomReferences(node, found = new Set()) {
+// Calls visit(key, value, parent) for everything inside a node of the story
+function walk(node, visit) {
   if (node === null || typeof node !== "object") {
-    return found;
+    return;
   }
   for (const [key, value] of Object.entries(node)) {
-    if ((key === "place" || key === "destination") && typeof value === "string") {
-      found.add(value);
-    } else {
-      findRoomReferences(value, found);
-    }
+    visit(key, value, node);
+    walk(value, visit);
   }
-  return found;
 }
 
-function warnAboutMissingRooms({ places, start }) {
-  const exists = (roomName) => Object.hasOwn(places, roomName);
-  if (!exists(start)) {
-    console.warn(`Warning: start room "${start}" does not exist`);
+// Names of rooms and states are plain strings in the YAML, so a typo (or a room
+// that has not been written yet) is easy to miss. Returns a list of problems.
+function findProblems({ places, start, states = {}, inventory = [], globalActions = {}, items = {} }) {
+  const problems = new Set();
+  const roomExists = (roomName) => Object.hasOwn(places, roomName);
+  if (!roomExists(start)) {
+    problems.add(`start room "${start}" does not exist`);
   }
-  for (const [roomName, room] of Object.entries(places)) {
-    for (const target of findRoomReferences(room)) {
-      if (!exists(target)) {
-        console.warn(`Warning: room "${roomName}" points to missing room "${target}"`);
+
+  // everything that can be picked up or handed to the player somewhere
+  const objects = new Set([...inventory, ...Object.values(places).flatMap((room) => room.objects ?? [])]);
+  walk({ places, globalActions }, (key, value, node) => {
+    if (key === "item" && node.action === "moveItem") {
+      objects.add(value);
+    }
+  });
+  const objectExists = (word) => [...objects].some((object) => object.toLowerCase().split(/\W+/).includes(word));
+
+  const checkEntries = (label, entries, roomStates) => {
+    const stateExists = (name) => Object.hasOwn(states, name) || Object.hasOwn(roomStates, name);
+    walk(entries, (key, value, node) => {
+      if ((key === "place" || key === "destination") && typeof value === "string" && !roomExists(value)) {
+        problems.add(`${label} points to missing room "${value}"`);
+      } else if (node.action === "moveItem" && key === "to" && !["inventory", "nowhere"].includes(value) && !roomExists(value)) {
+        problems.add(`${label} moves an item to missing room "${value}"`);
+      } else if (["toggle", "setTrue", "setFalse"].includes(node.action) && key === "state" && !stateExists(value)) {
+        problems.add(`${label} changes unknown state "${value}"`);
+      } else if (node.action === "condition" && key === "test") {
+        if (value.length !== node.state.length) {
+          problems.add(`${label} has a condition with a different number of tests and states`);
+        }
+        value.filter((test) => typeof test === "string" && !stateExists(test))
+          .forEach((test) => problems.add(`${label} tests unknown state "${test}"`));
+        value.map((test) => test.item ?? test.here).filter((word) => word !== undefined && !objectExists(word))
+          .forEach((word) => problems.add(`${label} tests for an item that never appears: "${word}"`));
       }
+    });
+  };
+
+  for (const [roomName, room] of Object.entries(places)) {
+    checkEntries(`room "${roomName}"`, room, room.states ?? {});
+    if (room.name === undefined) {
+      problems.add(`room "${roomName}" has no name`);
     }
   }
+  checkEntries("globalActions", globalActions, {});
+  checkEntries("items", items, {});
+  return [...problems];
 }
 
-warnAboutMissingRooms(gameData);
+findProblems(gameData).forEach((problem) => console.warn(`Warning: ${problem}`));
 
 fs.writeFileSync(scriptPath, `var gameData = ${JSON.stringify(gameData)}`);
 console.log("Created gameData.js");
