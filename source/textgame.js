@@ -104,8 +104,9 @@ function Game(gameData, gameContainer) {
     }
     container.innerHTML = '<span id="history" class="gameSpan"></span><br><span id="input" contenteditable="true" class="gameSpan"></span>';
 
-    input = document.getElementById("input");
-    output = document.getElementById("history");
+    // search inside the game only, the host page may reuse these IDs
+    input = container.querySelector("#input");
+    output = container.querySelector("#history");
     if (!input || !output) {
       console.error("Error creating game DOM");
       container.innerHTML = "";
