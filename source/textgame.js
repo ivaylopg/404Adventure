@@ -563,7 +563,11 @@ function Game(gameData, gameContainer) {
       if (fillerArticles.includes(needle)) {
         continue;
       }
-      const index = haystack.findIndex((entry) => new RegExp(`\\b${needle}\\b`).test(entry));
+      // escape the needle so punctuation in the input cannot break the pattern.
+      // Word edges are spelled out because \\b fails next to punctuation.
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const wholeWord = new RegExp(`(^|\\W)${escaped}(?=\\W|$)`, "i");
+      const index = haystack.findIndex((entry) => wholeWord.test(entry));
       if (index !== -1) {
         return { object: haystack[index], index };
       }
