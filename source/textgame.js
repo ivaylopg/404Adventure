@@ -154,7 +154,7 @@ function Game(gameData, gameContainer) {
   // internalInput is a command issued by the game itself. Without it, the text
   // is read from the input field and counts as a move.
   function processInput(internalInput, clearLine) {
-    const newText = internalInput || input.innerHTML;
+    const newText = internalInput || input.textContent;
     if (newText === "") {
       return;
     }
@@ -165,7 +165,7 @@ function Game(gameData, gameContainer) {
     }
     if (internalInput === undefined || clearLine === true) {
       clearInput();
-      showText(`> ${parts.join(" ")}<br>`, true, "longWord");
+      echoCommand(parts.join(" "));
     }
     interpretInput(removeFillerWords(parts));
   }
@@ -185,7 +185,8 @@ function Game(gameData, gameContainer) {
   }
 
   function splitIntoWords(text) {
-    return text.toLowerCase().trim().split(/&nbsp;|\s/).map((word) => word.trim()).filter((word) => word !== "");
+    // \s also matches the non-breaking spaces that editable elements insert
+    return text.toLowerCase().split(/\s+/).filter((word) => word !== "");
   }
 
   function isDirection(word) {
@@ -638,8 +639,19 @@ function Game(gameData, gameContainer) {
     container.scrollTop = scroll === "top" ? textTop : container.scrollHeight;
   }
 
+  // shows what was typed, exactly as typed, even if it looks like markup
+  function echoCommand(command) {
+    output.appendChild(document.createElement("br"));
+    const span = document.createElement("span");
+    span.className = "historytext longWord";
+    span.appendChild(document.createTextNode(`> ${command}`));
+    span.appendChild(document.createElement("br"));
+    output.appendChild(span);
+    container.scrollTop = container.scrollHeight;
+  }
+
   function clearInput() {
-    input.innerHTML = "";
+    input.textContent = "";
   }
 
   function clearHistory() {
