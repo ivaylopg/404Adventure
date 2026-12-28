@@ -98,4 +98,7 @@ one) or `{item: word}`, which is true when the player carries a matching object.
 
 ## License
 
-GPL version 3 or later. Copyright 2016 Ivaylo Getov.
+* **Engine:** MIT, see `LICENSE`. This covers `source/`, `test/` and
+  `createGameData.js`.
+* **Game content:** copyright 2016 Ivaylo Getov. This covers the story and the
+  page in `example/`. The MIT license does not apply to it.

@@ -1,7 +1,7 @@
 {
   "name": "textgamejs",
   "private": true,
-  "license": "GPL-3.0-or-later",
+  "license": "SEE LICENSE IN README.md",
   "scripts": {
     "build": "node createGameData.js",
     "test": "node --test"

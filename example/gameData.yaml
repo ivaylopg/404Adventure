@@ -1,3 +1,6 @@
+# 404 Adventure story. Copyright 2016 Ivaylo Getov.
+# The MIT license of the engine does not cover this file.
+
 help:
   action: "text"
   text: "<br>Welcome to 404 Adventure - Page Not Found.
