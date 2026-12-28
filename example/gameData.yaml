@@ -23,7 +23,7 @@ help:
         <br>- if you're stuck, try typing HINT. Otherwise just send me hate mail."
         # <br>- You can save your game with the 'save' command, and restore it with the 'restore' command.
   scroll: "top"
-about: "\"404 Adventure\" by Ivaylo Getov -  v1.0 ©2016 - Luxloop"
+about: "\"404 Adventure\" - v1.0 ©2016 Ivaylo Getov"
 start: "serverRoom"
 states:
   powerOn: true
