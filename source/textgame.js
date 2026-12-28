@@ -160,6 +160,11 @@ function Game(gameData, gameContainer) {
       return;
     }
     const parts = splitIntoWords(newText);
+    // a line of nothing but spaces is not a move
+    if (parts.length === 0) {
+      clearInput();
+      return;
+    }
 
     if (internalInput === undefined && parts[0] !== "score") {
       state.moves += 1;
@@ -182,7 +187,7 @@ function Game(gameData, gameContainer) {
     if (command === "go" && meaningful[0] === "to") {
       meaningful.shift();
     }
-    return command === undefined ? [] : [command, ...meaningful];
+    return [command, ...meaningful];
   }
 
   function splitIntoWords(text) {
@@ -195,9 +200,6 @@ function Game(gameData, gameContainer) {
   }
 
   function interpretInput(parts) {
-    if (parts.length < 1) {
-      return;
-    }
     const command = parts[0];
 
     // commands that work everywhere
