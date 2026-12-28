@@ -1,6 +1,43 @@
 # 404 Adventure
 
-A small text adventure for a "page not found" page.
+A small text adventure that doubles as a "page not found" page. The engine is
+plain JavaScript with no runtime dependencies, and the story is a YAML file.
+
+## Build
+
+The story in `example/gameData.yaml` is turned into `example/gameData.js`, which
+is committed. You only need to build after editing the YAML:
+
+```sh
+npm install
+npm run build
+```
+
+The build warns about any `place` or `destination` that names a room which does
+not exist.
+
+Run the tests (after building) with `npm test`.
+
+## Play
+
+Open `example/404.html` in a browser. No server is needed.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `source/textgame.js` | the engine |
+| `source/textGame.css` | engine styles (uses native CSS nesting) |
+| `example/` | the story, the page and its styles |
+
+## Using the engine
+
+```js
+const game = new Game(gameData, "theGame"); // the container ID is optional
+game.focus();
+game.externalInput("help", true); // only commands listed in allowedExternalInput
+window.addEventListener("gameEvent", (event) => console.log(event.detail));
+```
 
 ## Styles
 
@@ -19,3 +56,46 @@ them:
 
 A story can add its own names. The `style` of a `text` action becomes one more
 class next to `historytext`.
+
+## Story format
+
+Top level keys: `start`, `intro`, `about`, `help`, `states` (global true/false
+values), `allowedExternalInput`, `noHint`, `missingPlace` and `places`.
+
+Each room in `places` can have `look`, `directions`, `actions`, `states`,
+`objects`, `specialTake`, `specialDrop` and `hint`.
+
+* `look` maps a word to what the player sees. `default` describes the room.
+* `directions` maps a direction to `place: roomName`, or to any entry below.
+* `actions` maps a verb, then a target, to an entry. A `default` target handles
+  the verb on its own.
+* A key can list several words with slashes, such as `computer/terminal`.
+
+An entry is a string, a list of entries, or an action. In strings, `<br>` starts
+a new line. Any action can chain another one with `doMore`.
+
+| `action` | Fields | Effect |
+| --- | --- | --- |
+| `goTo` | `destination` | move to a room |
+| `type` | `command` | run a command as if the player typed it |
+| `text` | `text`, optional `breakLine`, `style`, `scroll` | print text |
+| `breakLine` | none | add a line break |
+| `clearLine` | none | add an empty line |
+| `random` | `choices` | pick one entry at random |
+| `toggle` | `state` | flip a state |
+| `setTrue` | `state` | set a state to true |
+| `setFalse` | `state` | set a state to false |
+| `condition` | `test`, `state`, `if`, `else` | compare each item in `test` with the value at the same position in `state` |
+| `emitEvent` | `detail` | dispatch a `gameEvent` on `window` |
+| `achievement` | `description`, `points` | record an achievement and add points |
+| `score` | `text`, `points` | print text and add points |
+| `startCount` | none | start counting moves |
+| `stopCount` | none | stop counting moves |
+| `checkCount` | `checks` | run the entry with the highest move count reached, else `default` |
+
+A `test` item is either a state name (the room's state first, then the global
+one) or `{item: word}`, which is true when the player carries a matching object.
+
+## License
+
+GPL version 3 or later. Copyright 2016 Ivaylo Getov.
