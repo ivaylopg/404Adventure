@@ -117,16 +117,15 @@ function Game(gameData, gameContainer) {
   }
 
   function addListeners() {
-    // ENTER and RETURN submit the command
-    document.addEventListener("keypress", function(e) {
-      if (e.charCode === 13) {
+    // listen on the input only, so the game leaves the host page's keys alone
+    input.addEventListener("keydown", function(e) {
+      // ENTER and RETURN submit the command, unless an IME is still composing
+      if (e.key === "Enter" && !e.isComposing) {
         e.preventDefault();
         processInput();
       }
-    });
-    // the arrow keys would move the caret away from the drawn cursor
-    document.addEventListener("keydown", function(e) {
-      if (e.which >= 37 && e.which <= 40) {
+      // the arrow keys would move the caret away from the drawn cursor
+      else if (e.key.startsWith("Arrow")) {
         e.preventDefault();
       }
     });
