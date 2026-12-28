@@ -33,6 +33,7 @@ intro: "You stare at nothing. A blank screen with a blinking cursor.
         Whatever you were looking for isn't here. It could not be found."
 allowedExternalInput:
   - "help"
+missingPlace: "There's nothing there yet."
 deadMessage: "You are dead. Tough luck, dude. Acceptable commands are RESTART and RESTORE."
 
 ################

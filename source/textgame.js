@@ -447,8 +447,9 @@ function Game(gameData, gameContainer) {
   }
 
   function arrive(destination, willShowText = true) {
-    if (!gameData.places[destination]) {
-      console.error("Destination does not exist!");
+    if (!Object.hasOwn(gameData.places, destination)) {
+      console.error(`Destination does not exist: ${destination}`);
+      showText(gameData.missingPlace);
       return;
     }
     state.position = destination;
