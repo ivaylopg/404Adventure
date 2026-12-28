@@ -954,8 +954,53 @@ function Game(gameData, gameContainer) {
 /////////////////////////////////////////////
 // Utils + Polyfills
 
-//base32 - Crockford Base32 by latentflip - https://github.com/latentflip/base32-crockford-browser
-!function(){function d(){var b=0,c=0;this.output="",this.readByte=function(d){return"string"==typeof d&&(d=d.charCodeAt(0)),b<0?c|=d>>-b:c=d<<b&248,b>3?(b-=8,1):(b<4&&(this.output+=a[c>>3],b+=5),0)},this.finish=function(d){var e=this.output+(b<0?a[c>>3]:"")+(d?"$":"");return this.output="",e}}function e(){var b=0,d=0;this.output="",this.readChar=function(a){"string"!=typeof a&&"number"==typeof a&&(a=String.fromCharCode(a)),a=a.toLowerCase();var e=c()[a];"undefined"!=typeof e&&(e<<=3,d|=e>>>b,b+=5,b>=8&&(this.output+=String.fromCharCode(d),b-=8,d=b>0?e<<5-b&255:0))},this.finish=function(c){var e=this.output+(b<0?a[d>>3]:"")+(c?"$":"");return this.output="",e}}function f(a){var b=new d,c=b.update(a,!0);return c}function g(a){var b=new e,c=b.update(a,!0);return c}var a="0123456789abcdefghjkmnpqrtuvwxyz",b={o:0,i:1,l:1,s:5},c=function(){for(var d={},e=0;e<a.length;e++)d[a[e]]=e;for(var f in b)b.hasOwnProperty(f)&&(d[f]=d[""+b[f]]);return c=function(){return d},d};d.prototype.update=function(a,b){for(var c=0;c<a.length;)c+=this.readByte(a[c]);var d=this.output;return this.output="",b&&(d+=this.finish()),d},e.prototype.update=function(a,b){for(var c=0;c<a.length;c++)this.readChar(a[c]);var d=this.output;return this.output="",b&&(d+=this.finish()),d};var h={Decoder:e,Encoder:d,encode:f,decode:g};window.base32=h}();
+// Crockford base32, used for save codes. It has no case distinction, which
+// matters because everything the player types is lowercased.
+!function() {
+  const alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
+  // letters that are easy to mistype for a digit
+  const lookAlikes = { o: "0", i: "1", l: "1" };
+
+  function encode(text) {
+    let output = "";
+    let buffer = 0;
+    let bitCount = 0;
+    for (const byte of new TextEncoder().encode(text)) {
+      buffer = ((buffer << 8) | byte) & 0xfff;
+      bitCount += 8;
+      while (bitCount >= 5) {
+        bitCount -= 5;
+        output += alphabet[(buffer >> bitCount) & 31];
+      }
+    }
+    if (bitCount > 0) {
+      output += alphabet[(buffer << (5 - bitCount)) & 31];
+    }
+    return output;
+  }
+
+  // throws on any character that cannot be part of a save code
+  function decode(code) {
+    const bytes = [];
+    let buffer = 0;
+    let bitCount = 0;
+    for (const character of code.toLowerCase().replace(/[\s-]/g, "")) {
+      const value = alphabet.indexOf(lookAlikes[character] ?? character);
+      if (value === -1) {
+        throw new Error(`Invalid base32 character: ${character}`);
+      }
+      buffer = ((buffer << 5) | value) & 0xfff;
+      bitCount += 5;
+      if (bitCount >= 8) {
+        bitCount -= 8;
+        bytes.push((buffer >> bitCount) & 255);
+      }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+
+  window.base32 = { encode, decode };
+}();
 
 // Base64
 //!function(){function t(t){this.message=t}var r="undefined"!=typeof exports?exports:self,e="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";t.prototype=new Error,t.prototype.name="InvalidCharacterError",r.btoa||(r.btoa=function(r){for(var o,n,a=String(r),i=0,c=e,d="";a.charAt(0|i)||(c="=",i%1);d+=c.charAt(63&o>>8-i%1*8)){if(n=a.charCodeAt(i+=.75),n>255)throw new t("'btoa' failed: The string to be encoded contains characters outside of the Latin1 range.");o=o<<8|n}return d}),r.atob||(r.atob=function(r){var o=String(r).replace(/=+$/,"");if(o.length%4==1)throw new t("'atob' failed: The string to be decoded is not correctly encoded.");for(var n,a,i=0,c=0,d="";a=o.charAt(c++);~a&&(n=i%4?64*n+a:a,i++%4)?d+=String.fromCharCode(255&n>>(-2*i&6)):0)a=e.indexOf(a);return d})}();
