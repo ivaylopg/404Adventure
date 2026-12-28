@@ -448,7 +448,8 @@ function Game(gameData, gameContainer) {
       direction = directionNames[directionAbbreviations.indexOf(direction)];
     }
 
-    const exit = currentPlace().directions[direction];
+    const exits = currentPlace().directions ?? {};
+    const exit = Object.hasOwn(exits, direction) ? exits[direction] : undefined;
     if (exit === undefined) {
       showText("You can't go that way");
     } else if (exit.place === undefined) {
@@ -481,13 +482,14 @@ function Game(gameData, gameContainer) {
 
     // otherwise "look XXXX" or "look at XXXX"
     const target = parts[1] === "at" ? parts[2] : parts[1];
-    const key = isWholeRoom ? "default" : matchKey(target, currentPlace().look);
+    const descriptions = currentPlace().look ?? {};
+    const key = isWholeRoom ? "default" : matchKey(target, descriptions);
 
-    if (!key || currentPlace().look[key] === undefined) {
+    if (!key || descriptions[key] === undefined) {
       showText(notSeenResponse);
       return;
     }
-    interpretAction(currentPlace().look[key]);
+    interpretAction(descriptions[key]);
     if (key === "default") {
       currentRoom().objects.forEach((object) => showText(`There is ${object.toUpperCase()} here.`, false));
     }
