@@ -409,15 +409,15 @@ function Game(gameData, gameContainer) {
     state.countStart = null;
   }
 
-  // moves since startCount, or undefined if nothing is being counted
+  // moves since startCount, or null if nothing is being counted
   function getCount() {
-    return state.countStart ? state.moves - state.countStart : undefined;
+    return state.countStart === null ? null : state.moves - state.countStart;
   }
 
   // picks the entry with the highest threshold that the count has reached
   function getCountAction(checks) {
     const count = getCount();
-    if (!count) {
+    if (count === null) {
       return checks.default;
     }
     const reached = Object.keys(checks)
