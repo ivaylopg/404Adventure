@@ -11,21 +11,5 @@
     "gulp-sass": "^2.3.2",
     "gulp-uglify": "^2.1.2",
     "js-yaml": "^3.9.0"
-  },
-  "eslintConfig": {
-    "extends": "luxloop",
-    "env": {
-      "browser": true
-    },
-    "globals": {
-      "gameData": true
-    },
-    "rules": {
-      "no-use-before-define": 0,
-      "vars-on-top": 0,
-      "brace-style": 0,
-      "complexity": 0,
-      "no-magic-numbers": 0
-    }
   }
 }
