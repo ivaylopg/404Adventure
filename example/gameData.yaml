@@ -272,9 +272,10 @@ places:
                Above it all hangs a sign that says \"It Has Been [ ] Days Since an Incident!\"
                There is no number."
       door: "A wooden, windowless office door."
+      stairs/staircase: "A staircase leading down."
     actions:
       use:
-        stairs:
+        stairs/staircase:
           action: "type"
           command: "go down"
 
@@ -302,9 +303,10 @@ places:
           else: "Dim red lights near the floor barely illuminate the hallway,
                    seemingly going on forever into the darkness."
         - "A STAIRCASE leads up from here."
+      stairs/staircase: "A staircase leading up."
     actions:
       use:
-        stairs:
+        stairs/staircase:
           action: "type"
           command: "go up"
 
