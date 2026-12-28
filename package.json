@@ -1,15 +1,12 @@
 {
-  "name": "TextGameJS",
+  "name": "textgamejs",
+  "private": true,
+  "license": "GPL-3.0-or-later",
   "scripts": {
-    "build": "gulp buildall",
-    "build-example": "gulp example"
+    "build": "node createGameData.js",
+    "test": "node --test"
   },
-  "dependencies": {
-    "gulp": "^3.9.1",
-    "gulp-concat": "^2.6.1",
-    "gulp-rename": "^1.2.2",
-    "gulp-sass": "^2.3.2",
-    "gulp-uglify": "^2.1.2",
-    "js-yaml": "^3.9.0"
+  "devDependencies": {
+    "js-yaml": "^5.6.2"
   }
 }

@@ -1,17 +1,14 @@
-yaml = require('js-yaml');
-fs   = require('fs');
+// Turns example/gameData.yaml into example/gameData.js so that the page can
+// load the story with a plain script tag, including from file://
+const fs = require("fs");
+const path = require("path");
+const yaml = require("js-yaml");
 
-// Get document, or throw exception on error
-try {
-  var doc = yaml.safeLoad(fs.readFileSync('./example/gameData.yaml', 'utf8'));
-  doc = "var gameData = " + JSON.stringify(doc);
-  fs.writeFile("./example/gameData.js", doc, function(err) {
-    if(err) {
-      console.log(err);
-      return;
-    }
-    console.log("Created gameData.js");
-  });
-} catch (e) {
-  console.log(e);
-}
+const yamlPath = path.join(__dirname, "example", "gameData.yaml");
+const scriptPath = path.join(__dirname, "example", "gameData.js");
+
+// a YAML error throws here and fails the build
+const gameData = yaml.load(fs.readFileSync(yamlPath, "utf8"));
+
+fs.writeFileSync(scriptPath, `var gameData = ${JSON.stringify(gameData)}`);
+console.log("Created gameData.js");
