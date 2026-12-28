@@ -142,6 +142,13 @@ function Game(gameData, gameContainer) {
     arrive(gameData.start, false);
   }
 
+  // puts the whole world back the way it was
+  function restartGame() {
+    state = createStartingState();
+    clearHistory();
+    startGame();
+  }
+
   /////////////////////////
   // Input
 
@@ -201,6 +208,8 @@ function Game(gameData, gameContainer) {
       showScore();
     } else if (command === "inventory" || command === "i") {
       listInventory();
+    } else if (command === "restart") {
+      restartGame();
     } else if (command === "save") {
       saveGame();
     } else if (command === "load" || command === "restore") {
