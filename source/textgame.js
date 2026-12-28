@@ -214,7 +214,7 @@ function Game(gameData, gameContainer) {
     } else if (command === "look") {
       lookAt(parts);
     } else if (command === "hint") {
-      showText(currentPlace().hint);
+      showText(currentPlace().hint ?? gameData.noHint);
     } else if (command === "take") {
       takeObject(parts);
     } else if (!runRoomAction(parts)) {
