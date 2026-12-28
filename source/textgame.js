@@ -43,6 +43,11 @@ function Game(gameData, gameContainer) {
     input.focus();
   };
 
+  // lets the host page show or store how the player is doing
+  this.getProgress = function() {
+    return { score: state.score, moves: state.moves, achievements: [...state.achievements] };
+  };
+
   ///////////////////////////////////////////
   // State
 
@@ -61,7 +66,7 @@ function Game(gameData, gameContainer) {
       score: 0,
       moves: 0,
       countStart: null,
-      inventory: [],
+      inventory: [...(gameData.inventory ?? [])],
       achievements: [],
       states: structuredClone(gameData.states ?? {}),
       rooms
@@ -161,6 +166,11 @@ function Game(gameData, gameContainer) {
       echoCommand(parts.join(" "));
     }
     interpretInput(removeFillerWords(parts));
+
+    // give the room a chance to react to every command the player types
+    if (internalInput === undefined) {
+      interpretAction(currentPlace().onTurn);
+    }
   }
 
   // "go to the north" becomes "go north"
@@ -179,7 +189,7 @@ function Game(gameData, gameContainer) {
 
   function splitIntoWords(text) {
     // \s also matches the non-breaking spaces that editable elements insert
-    return text.toLowerCase().split(/\s+/).filter((word) => word !== "");
+    return text.toLowerCase().trim().replace(/[.!?]+$/, "").split(/\s+/).filter((word) => word !== "");
   }
 
   function isDirection(word) {
@@ -213,44 +223,47 @@ function Game(gameData, gameContainer) {
     } else if (command === "look") {
       lookAt(parts);
     } else if (command === "hint") {
-      showText(currentPlace().hint ?? gameData.noHint);
+      interpretAction(currentPlace().hint ?? gameData.noHint);
     } else if (command === "take") {
       takeObject(parts);
-    } else if (!runRoomAction(parts)) {
-      showText(chooseRandomFromArray(unknownCommandResponses));
+    } else {
+      runCustomAction(parts);
     }
   }
 
-  // Runs one of this room's custom 'actions'. Returns false if the room has no
-  // action for the verb.
-  function runRoomAction(parts) {
-    const actions = currentPlace().actions;
-    if (actions === undefined) {
-      return false;
-    }
-    const verbKey = matchKey(parts[0], actions);
-    if (!verbKey) {
-      return false;
-    }
-    const verbActions = actions[verbKey];
+  // Runs a verb from the game data. The room's own 'actions' come first, then
+  // the 'globalActions' that work everywhere, then other words for the verb.
+  function runCustomAction(parts) {
+    const [verb, ...words] = parts;
+    const matchingVerbs = [currentPlace().actions, gameData.globalActions]
+      .filter((actions) => actions !== undefined)
+      .map((actions) => actions[matchKey(verb, actions)])
+      .filter((targets) => targets !== undefined);
 
-    if (parts.length === 1) {
-      // one-word commands use the 'default' key, if it exists
-      if (verbActions.default === undefined) {
-        showText(`What are you trying to ${parts[0]}?`);
-      } else {
-        interpretAction(verbActions.default);
+    for (const targets of matchingVerbs) {
+      const targetKey = words.length > 0 ? matchAnyWord(words, targets) : undefined;
+      // a verb that only has a 'default' does not care about the other words
+      const onlyHasDefault = Object.keys(targets).every((key) => key === "default");
+      if (targetKey !== undefined) {
+        interpretAction(targets[targetKey]);
+        return;
+      } else if (targets.default !== undefined && (words.length === 0 || onlyHasDefault)) {
+        interpretAction(targets.default);
+        return;
       }
-      return true;
     }
 
-    const targetKey = matchKey(parts[1], verbActions);
-    if (!targetKey || verbActions[targetKey] === undefined) {
-      showText("I don't think you can do that here...");
+    const aliases = gameData.aliases ?? {};
+    const aliasKey = matchKey(verb, aliases);
+    if (aliasKey !== undefined) {
+      interpretInput([aliases[aliasKey], ...words]);
+    } else if (matchingVerbs.length === 0) {
+      showText(chooseRandomFromArray(unknownCommandResponses));
+    } else if (words.length === 0) {
+      showText(`What are you trying to ${verb}?`);
     } else {
-      interpretAction(verbActions[targetKey]);
+      showText("I don't think you can do that here...");
     }
-    return true;
   }
 
   /////////////////////////
@@ -267,6 +280,8 @@ function Game(gameData, gameContainer) {
     toggle: (action) => updateState(action.state, "toggle"),
     setFalse: (action) => updateState(action.state, false),
     setTrue: (action) => updateState(action.state, true),
+    moveItem: (action) => moveItem(action.item, action.to),
+    locateItem: (action) => locateItem(action.item, action.text),
     condition: (action, breakLines) => interpretAction(evaluateCondition(action) ? action.if : action.else, breakLines),
     emitEvent: (action) => emitEvent(action.detail),
     achievement: awardAchievement,
@@ -302,7 +317,11 @@ function Game(gameData, gameContainer) {
     }
   }
 
+  // each achievement can only be earned once
   function awardAchievement(action) {
+    if (state.achievements.includes(action.description)) {
+      return;
+    }
     if (action.description !== undefined) {
       showText(`Achievement unlocked: ${action.description}<br>`, true, "highlight2");
       state.achievements.push(action.description);
@@ -329,12 +348,27 @@ function Game(gameData, gameContainer) {
 
   function saveGame() {
     showText("Copy text...");
-    // only rooms that differ from the start are saved, to keep the code short
-    const startingRooms = createStartingState().rooms;
-    const changedRooms = Object.entries(state.rooms)
-      .filter(([roomName, room]) => JSON.stringify(room) !== JSON.stringify(startingRooms[roomName]));
-    const saveData = { ...state, rooms: Object.fromEntries(changedRooms) };
+    // only what differs from the start is saved, to keep the code short
+    const startingState = createStartingState();
+    const changedRooms = {};
+    for (const [roomName, room] of Object.entries(state.rooms)) {
+      const startingRoom = startingState.rooms[roomName];
+      const changes = findChanges(room, startingRoom);
+      if (changes.states !== undefined) {
+        changes.states = findChanges(room.states, startingRoom.states);
+      }
+      if (Object.keys(changes).length > 0) {
+        changedRooms[roomName] = changes;
+      }
+    }
+    const saveData = { ...state, states: findChanges(state.states, startingState.states), rooms: changedRooms };
     window.prompt("Copy to clipboard: Ctrl+C, Enter", window.base32.encode(JSON.stringify(saveData)));
+  }
+
+  // the entries of an object that are different in the original
+  function findChanges(current, original) {
+    return Object.fromEntries(Object.entries(current)
+      .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key])));
   }
 
   // Rebuilds a full state from a save code. Throws if the code is not a valid
@@ -342,6 +376,7 @@ function Game(gameData, gameContainer) {
   function readSaveCode(code) {
     const saved = JSON.parse(window.base32.decode(code));
     const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isMissingOr = (isRight, value) => value === undefined || isRight(value);
     const isValid = isObject(saved) &&
       Object.hasOwn(gameData.places, saved.position) &&
       Number.isFinite(saved.score) &&
@@ -351,8 +386,8 @@ function Game(gameData, gameContainer) {
       Array.isArray(saved.achievements) &&
       isObject(saved.states) &&
       isObject(saved.rooms) && Object.values(saved.rooms).every((room) =>
-        isObject(room) && isObject(room.states) && Array.isArray(room.objects) &&
-        Array.isArray(room.specialTake) && Array.isArray(room.specialDrop));
+        isObject(room) && isMissingOr(isObject, room.states) && isMissingOr(Array.isArray, room.objects) &&
+        isMissingOr(Array.isArray, room.specialTake) && isMissingOr(Array.isArray, room.specialDrop));
     if (!isValid) {
       throw new Error("Not a save code");
     }
@@ -363,9 +398,12 @@ function Game(gameData, gameContainer) {
     const { rooms, states, ...progress } = saved;
     Object.assign(loaded, progress);
     Object.assign(loaded.states, states);
-    for (const [roomName, room] of Object.entries(rooms)) {
-      const startingRoom = loaded.rooms[roomName];
-      loaded.rooms[roomName] = { ...room, states: { ...startingRoom?.states, ...room.states } };
+    for (const [roomName, changes] of Object.entries(rooms)) {
+      const room = loaded.rooms[roomName];
+      // skip rooms that are no longer in the story
+      if (room !== undefined) {
+        loaded.rooms[roomName] = { ...room, ...changes, states: { ...room.states, ...changes.states } };
+      }
     }
     return loaded;
   }
@@ -457,6 +495,7 @@ function Game(gameData, gameContainer) {
     if (willShowText) {
       processInput("look");
     }
+    interpretAction(currentPlace().onEnter);
   }
 
   function lookAt(parts) {
@@ -468,12 +507,13 @@ function Game(gameData, gameContainer) {
     }
 
     // otherwise "look XXXX" or "look at XXXX"
-    const target = parts[1] === "at" ? parts[2] : parts[1];
     const descriptions = currentPlace().look ?? {};
-    const key = isWholeRoom ? "default" : matchKey(target, descriptions);
+    const targets = parts.slice(1).filter((word) => word !== "at");
+    const key = isWholeRoom ? "default" : matchAnyWord(targets, descriptions);
 
-    if (!key || descriptions[key] === undefined) {
-      showText(notSeenResponse);
+    if (key === undefined || descriptions[key] === undefined) {
+      const item = findItemDetails(targets);
+      interpretAction(item?.look ?? notSeenResponse);
       return;
     }
     interpretAction(descriptions[key]);
@@ -499,7 +539,7 @@ function Game(gameData, gameContainer) {
 
     // the room may have something to say about things that cannot be picked up
     const takeActions = currentPlace().actions?.take;
-    const key = takeActions && matchKey(parts[1], takeActions);
+    const key = takeActions && matchAnyWord(parts.slice(1), takeActions);
     if (key && takeActions[key] !== undefined) {
       interpretAction(takeActions[key]);
     } else {
@@ -515,6 +555,12 @@ function Game(gameData, gameContainer) {
     const result = matchWholeWord(parts, state.inventory);
     if (result === undefined) {
       showText("You're not carrying that.");
+      return;
+    }
+    // some items refuse to be left behind
+    const refusal = findItemDetails(splitIntoWords(result.object))?.noDrop;
+    if (refusal !== undefined) {
+      interpretAction(refusal);
       return;
     }
     currentRoom().objects.push(result.object);
@@ -533,6 +579,48 @@ function Game(gameData, gameContainer) {
     currentRoom()[listName] = specials.filter((special) => !matches.includes(special));
     matches.forEach((special) => interpretAction(special));
     return matches.length > 0;
+  }
+
+  /////////////////////////
+  // Items
+
+  // Puts an item in the inventory, in a room, or nowhere at all. There is only
+  // ever one of each item, so it disappears from where it was.
+  function moveItem(item, destination) {
+    const allLists = [state.inventory, ...Object.values(state.rooms).map((room) => room.objects)];
+    allLists.filter((list) => list.includes(item)).forEach((list) => list.splice(list.indexOf(item), 1));
+    if (destination === "inventory") {
+      state.inventory.push(item);
+    } else if (destination !== "nowhere") {
+      state.rooms[destination].objects.push(item);
+    }
+  }
+
+  // tells the player which room they left an item in
+  function locateItem(item, text) {
+    const roomName = Object.keys(state.rooms).find((name) => matchWholeWord([item], state.rooms[name].objects));
+    if (roomName !== undefined) {
+      showText(text.replace("{place}", gameData.places[roomName].name ?? "somewhere else"));
+    }
+  }
+
+  function isCarrying(item) {
+    return matchWholeWord(item.split(" "), state.inventory) !== undefined;
+  }
+
+  function isInRoom(item) {
+    return matchWholeWord(item.split(" "), currentRoom().objects) !== undefined;
+  }
+
+  // Finds the entry in the 'items' of the game data for something the player
+  // can see right now
+  function findItemDetails(words) {
+    const items = gameData.items ?? {};
+    const key = Object.keys(items).find((itemKey) => {
+      const itemWord = itemKey.split("/").find((word) => words.some((typed) => typed === word));
+      return itemWord !== undefined && (isCarrying(itemWord) || isInRoom(itemWord));
+    });
+    return items[key];
   }
 
   /////////////////////////
@@ -561,10 +649,22 @@ function Game(gameData, gameContainer) {
     return Object.keys(inObject).find((key) => key !== "default" && key.split("/").includes(word));
   }
 
+  // Like matchKey, for a whole list of words. Numbers are tried first, so that
+  // "look rack 404" is about 404 and not about racks in general.
+  function matchAnyWord(words, inObject) {
+    const isNumber = (word) => /^\d+$/.test(word);
+    const ordered = [...words.filter(isNumber), ...words.filter((word) => !isNumber(word))];
+    return ordered.map((word) => matchKey(word, inObject)).find((key) => key !== undefined);
+  }
+
   function evaluateCondition(condition) {
     const results = condition.test.map((thingToTest) => {
       if (thingToTest.item !== undefined) {
-        return matchWholeWord(thingToTest.item.split(" "), state.inventory) !== undefined;
+        return isCarrying(thingToTest.item);
+      } else if (thingToTest.here !== undefined) {
+        return isCarrying(thingToTest.here) || isInRoom(thingToTest.here);
+      } else if (thingToTest.score !== undefined) {
+        return state.score >= thingToTest.score;
       }
       return currentRoom().states[thingToTest] ?? state.states[thingToTest] ?? false;
     });
@@ -615,14 +715,12 @@ function Game(gameData, gameContainer) {
     const span = document.createElement("span");
     span.className = style === undefined ? "historytext" : `historytext ${style}`;
 
-    // only "<br>" is treated as markup, everything else is plain text
+    // "<br>" and "[text](https://...)" are markup, everything else is plain text
     text.split("<br>").forEach((line, index) => {
       if (index > 0) {
         span.appendChild(document.createElement("br"));
       }
-      if (line !== "") {
-        span.appendChild(document.createTextNode(line));
-      }
+      appendWithLinks(span, line);
     });
 
     // keeps sentences apart when the next text continues the same paragraph.
@@ -633,6 +731,24 @@ function Game(gameData, gameContainer) {
     const textTop = output.offsetHeight + input.offsetHeight;
     output.appendChild(span);
     container.scrollTop = scroll === "top" ? textTop : container.scrollHeight;
+  }
+
+  // adds a line of text to an element and turns "[text](https://...)" into links
+  function appendWithLinks(element, line) {
+    // the address may contain one level of brackets, as in ".../Hackers_(film)"
+    const linkPattern = /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)/g;
+    let plainTextStart = 0;
+    for (const match of line.matchAll(linkPattern)) {
+      element.appendChild(document.createTextNode(line.slice(plainTextStart, match.index)));
+      const link = document.createElement("a");
+      link.href = match[2];
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.appendChild(document.createTextNode(match[1]));
+      element.appendChild(link);
+      plainTextStart = match.index + match[0].length;
+    }
+    element.appendChild(document.createTextNode(line.slice(plainTextStart)));
   }
 
   // shows what was typed, exactly as typed, even if it looks like markup

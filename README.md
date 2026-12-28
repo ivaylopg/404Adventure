@@ -13,8 +13,8 @@ npm install
 npm run build
 ```
 
-The build warns about any `place` or `destination` that names a room which does
-not exist.
+The build warns about mistakes in the story: rooms, states and items that are
+used but do not exist, and rooms without a name.
 
 Run the tests (after building) with `npm test`.
 
@@ -36,8 +36,13 @@ Open `example/404.html` in a browser. No server is needed.
 const game = new Game(gameData, "theGame"); // the container ID is optional
 game.focus();
 game.externalInput("help", true); // only commands listed in allowedExternalInput
+game.getProgress(); // { score, moves, achievements }
 window.addEventListener("gameEvent", (event) => console.log(event.detail));
 ```
+
+The story sends the event `win` at the end. The page in `example/` then stores
+the progress in `localStorage` under `404adventure`, so that other pages on the
+same site can show a badge.
 
 ## Styles
 
@@ -60,19 +65,28 @@ class next to `historytext`.
 ## Story format
 
 Top level keys: `start`, `intro`, `about`, `help`, `states` (global true/false
-values), `allowedExternalInput`, `noHint`, `missingPlace` and `places`.
+values), `allowedExternalInput`, `noHint`, `missingPlace`, `inventory` (what the
+player starts with), `aliases`, `items`, `globalActions` and `places`.
 
-Each room in `places` can have `look`, `directions`, `actions`, `states`,
-`objects`, `specialTake`, `specialDrop` and `hint`.
+Each room in `places` can have `name`, `look`, `directions`, `actions`,
+`states`, `objects`, `specialTake`, `specialDrop`, `hint`, `onEnter` and
+`onTurn`.
 
 * `look` maps a word to what the player sees. `default` describes the room.
 * `directions` maps a direction to `place: roomName`, or to any entry below.
 * `actions` maps a verb, then a target, to an entry. A `default` target handles
   the verb on its own.
+* `onEnter` is an entry that runs when the player arrives. `onTurn` runs after
+  every command that the player types in the room.
+* `globalActions` has the same format as `actions`, and works in every room that
+  does not have its own version.
+* `aliases` maps other words to a verb. They are tried last.
+* `items` maps a word to `look` (what the player sees when looking at the item)
+  and `noDrop` (what happens instead of dropping it).
 * A key can list several words with slashes, such as `computer/terminal`.
 
 An entry is a string, a list of entries, or an action. In strings, `<br>` starts
-a new line. Any action can chain another one with `doMore`.
+a new line and `[text](https://...)` is a link. Any action can chain another one with `doMore`.
 
 | `action` | Fields | Effect |
 | --- | --- | --- |
@@ -86,15 +100,21 @@ a new line. Any action can chain another one with `doMore`.
 | `setTrue` | `state` | set a state to true |
 | `setFalse` | `state` | set a state to false |
 | `condition` | `test`, `state`, `if`, `else` | compare each item in `test` with the value at the same position in `state` |
+| `moveItem` | `item`, `to` | move an item to a room, `inventory` or `nowhere` |
+| `locateItem` | `item`, `text` | print text with the name of the room that has the item in place of `{place}` |
 | `emitEvent` | `detail` | dispatch a `gameEvent` on `window` |
-| `achievement` | `description`, `points` | record an achievement and add points |
+| `achievement` | `description`, `points` | record an achievement and add points, once |
 | `score` | `text`, `points` | print text and add points |
 | `startCount` | none | start counting moves |
 | `stopCount` | none | stop counting moves |
 | `checkCount` | `checks` | run the entry with the highest move count reached, else `default` |
 
-A `test` item is either a state name (the room's state first, then the global
-one) or `{item: word}`, which is true when the player carries a matching object.
+A `test` item is one of these:
+
+* a state name (the room's state first, then the global one)
+* `{item: word}`, true when the player carries a matching object
+* `{here: word}`, true when the object is carried or lies in the room
+* `{score: number}`, true when the player has at least that many points
 
 ## License
 

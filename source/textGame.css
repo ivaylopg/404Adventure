@@ -23,6 +23,7 @@
       }
       &.highlight1 { color: red; }
       &.highlight2 { color: blue; }
+      a { color: inherit; text-decoration: underline; }
     }
   }
 
