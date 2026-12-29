@@ -39,6 +39,7 @@ function startGame(prepare = () => {}) {
   const input = createElement();
   const history = createElement();
   container.elements = { "#input": input, "#history": history };
+  const events = [];
   let saveCode = "";
 
   const window = {
@@ -46,8 +47,8 @@ function startGame(prepare = () => {}) {
     TextDecoder,
     structuredClone,
     console: { log() {}, warn() {}, error() {} },
-    CustomEvent: class {},
-    dispatchEvent() {},
+    CustomEvent: class { constructor(type, { detail }) { this.detail = detail; } },
+    dispatchEvent(event) { events.push(event.detail); },
     prompt: (message, code) => { saveCode = code; },
     document: {
       getElementById: (id) => (id === "theGame" ? container : null),
@@ -78,6 +79,8 @@ function startGame(prepare = () => {}) {
     sayAll: (...commands) => commands.map(say).join("\n"),
     save: () => { say("save"); return saveCode; },
     gameData: window.gameData,
+    getProgress: () => window.game.getProgress(),
+    events,
     container,
     input
   };
@@ -160,7 +163,7 @@ test("restart resets the whole world", () => {
   const game = startGame();
   game.sayAll(...toCertificate);
   assert.match(game.say("restart"), /blinking cursor/);
-  assert.match(game.say("i"), /aren't carrying anything/);
+  assert.doesNotMatch(game.say("i"), /certificate/);
   assert.match(game.say("score"), /0 points after 1 moves/);
   assert.match(game.say("look switch"), /ON position/);
   assert.match(game.say("s"), /Definitely Locked/);
@@ -202,8 +205,151 @@ test("consecutive pieces of text are separated by a space", () => {
 });
 
 test("missing rooms and missing hints still print something", () => {
+  const removeRoomAndHint = (gameData) => {
+    delete gameData.places.computerPrompt;
+    delete gameData.places.serverRoom.hint;
+  };
+  const incomplete = startGame(removeRoomAndHint);
+  assert.match(incomplete.say("use computer"), /nothing there yet/);
+  assert.match(incomplete.say("hint"), /Try LOOKING around/);
+});
+
+/////////////////////////
+// Whole story
+
+const terminal = ["use terminal", "read mail", "read logs", "status", "exit"];
+const power = ["use switch", "use switch"];
+const takeDrive = ["s", "e", "n", "take usb", "s"];
+const mazeToCertificate = ["d", "e", "sw", "s", "take certificate"];
+const outOfDoor443 = ["e", "sw", "n", "s", "close door"];
+const woods = [
+  "s", "s", "take cookie", "w", "e",
+  "s", "wait", "wait", "wait", "s",
+  "e", "w",
+  "s", "s", "s", "clear cookies", "s", "s"
+];
+const wizard = ["next", "next", "no", "next", "ride cart"];
+const coldStorage = [
+  "s", "s", "talk to receptionists", "s",
+  "w", "w", "move teapot", "take ice",
+  "e", "e", "e", "wait", "wait", "wait",
+  "e", "copy", "w", "w", "n", "n", "n", "n"
+];
+const homeByDoor443 = ["n", "n", "e", "e", "n"];
+const plugIn = ["insert usb", "flip usb", "flip usb"];
+
+const upToDriver = [...terminal, ...power, ...takeDrive, ...mazeToCertificate, ...outOfDoor443, ...woods, ...wizard];
+const upToField = [...upToDriver, ...coldStorage];
+
+test("a perfect game scores 404 points and reports the win", () => {
   const game = startGame();
-  assert.match(game.say("use computer"), /nothing there yet/);
-  game.sayAll("use switch", "s");
-  assert.match(game.say("hint"), /Try LOOKING around/);
+  game.sayAll(...upToField);
+  assert.match(game.say("look"), /middle of a grass field/);
+  game.sayAll(...homeByDoor443, ...plugIn);
+  assert.match(game.say("press button"), /200 OK[^]*PERFECT SCORE FOUND/);
+  assert.strictEqual(game.getProgress().score, 404);
+  assert.deepStrictEqual(game.events, ["win"]);
+});
+
+test("the man in the middle can be fixed in time", () => {
+  const game = startGame();
+  game.sayAll(...upToField);
+  assert.match(game.sayAll("ne", "n"), /Let me hold that/);
+  game.sayAll("e", "e", "n");
+  assert.match(game.sayAll(...plugIn), /PUBLISHING IN 5/);
+  assert.match(game.say("press button"), /DELETE them first/);
+  assert.match(game.say("delete adverts"), /delete the adverts/);
+  assert.match(game.say("press button"), /PERFECT SCORE FOUND/);
+});
+
+test("running out of time costs the bonus, not the game", () => {
+  const game = startGame();
+  game.sayAll(...upToField, "ne", "n", "e", "e", "n", ...plugIn);
+  assert.match(game.sayAll("wait", "wait", "wait", "wait", "wait"), /Engagement is up/);
+  game.say("delete adverts");
+  assert.match(game.say("press button"), /could not be found/);
+  assert.strictEqual(game.getProgress().score, 374);
+});
+
+test("trolls get bigger when somebody talks to them", () => {
+  const game = startGame((gameData) => { gameData.start = "trollBridge"; });
+  game.sayAll("wait", "wait", "feed the troll");
+  assert.match(game.sayAll("wait", "wait"), /IGNORE me/);
+  assert.match(game.say("s"), /The bridge is free/);
+  assert.match(game.say("s"), /south side of the bridge/);
+});
+
+test("without a cookie there is no redirect loop", () => {
+  const game = startGame((gameData) => { gameData.start = "signpost302"; });
+  assert.match(game.say("s"), /deep in the woods/);
+});
+
+test("cookies cannot be dropped, and hints lead out of the loop", () => {
+  const game = startGame((gameData) => { gameData.start = "crumbTrail"; });
+  assert.match(game.sayAll("take cookie", "drop cookie"), /only CLEAR them/);
+  game.sayAll("s", "wait", "wait", "wait", "s", "s");
+  assert.match(game.sayAll("s", "s"), /other SIGNPOST/);
+  assert.match(game.sayAll("s", "s"), /Is that a COOKIE/);
+  assert.match(game.say("s"), /TOO MANY REDIRECTS/);
+  assert.match(game.sayAll("s", "hint"), /Type CLEAR COOKIES/);
+  game.say("eat cookie");
+  assert.match(game.say("s"), /deep in the woods/);
+});
+
+test("a lost key card can be found again", () => {
+  const game = startGame();
+  game.say("drop card");
+  game.gameData.places.serverRoom.directions.up = { place: "offsiteDoor" };
+  assert.match(game.sayAll("up", "s"), /You left it in the server room\./);
+  assert.match(game.say("hint"), /You left it in the server room\./);
+});
+
+test("the certificate can be fished back out of the pond", () => {
+  const game = startGame((gameData) => {
+    gameData.start = "phishingHole";
+    gameData.inventory.push("an SSL certificate with a shiny foil stamp");
+  });
+  assert.match(game.say("give certificate to prince"), /into the pond/);
+  assert.doesNotMatch(game.say("i"), /certificate/);
+  assert.match(game.say("use the rod"), /still shiny/);
+  assert.match(game.say("i"), /certificate/);
+  assert.doesNotMatch(game.say("e"), /Achievement/);
+});
+
+test("a forgotten USB drive is replaced, and there is only ever one", () => {
+  const game = startGame((gameData) => {
+    gameData.start = "copyRoom";
+    gameData.inventory.push("a slightly damp backup tape");
+  });
+  assert.match(game.say("insert tape"), /needs a USB drive/);
+  assert.match(game.say("take spare"), /stops existing/);
+  assert.match(game.say("copy"), /COPY COMPLETE/);
+  assert.match(game.say("take spare"), /already have one/);
+});
+
+test("the dashboard needs power", () => {
+  const game = startGame();
+  game.sayAll("use switch", ...takeDrive, "n");
+  assert.match(game.say("press button"), /There is no power/);
+  assert.match(game.say("insert usb"), /needs power first/);
+});
+
+test("a save in the middle of the story can be finished", () => {
+  const game = startGame();
+  game.sayAll(...upToField);
+  const later = startGame();
+  const saveCode = game.save();
+  // browsers may cut off long texts in a prompt
+  assert.ok(saveCode.length < 1900, `save code has ${saveCode.length} characters`);
+  later.say(`load ${saveCode}`);
+  later.sayAll(...homeByDoor443, ...plugIn, "press button");
+  assert.strictEqual(later.getProgress().score, 404);
+});
+
+test("links become link elements and brackets stay plain text", () => {
+  const game = startGame();
+  const printed = game.sayAll("use switch", "s", "look window");
+  assert.match(printed, /a 'Series of Tubes' after all/);
+  assert.match(printed, /Been \[ \] Days/);
+  assert.doesNotMatch(printed, /https/);
 });
