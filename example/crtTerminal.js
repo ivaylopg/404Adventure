@@ -108,7 +108,8 @@ function CrtTerminal(container, sounds) {
       frame: undefined
     };
     container.classList.add("printing");
-    container.classList.remove("scrolledBack");
+    // the screen may have become shorter, which is not the player scrolling up
+    scrollTo(container.scrollTop);
     history.setAttribute("aria-busy", "true");
     sounds.beep();
     sounds.startDrive();
@@ -226,6 +227,7 @@ function CrtTerminal(container, sounds) {
   function scrollTo(position) {
     container.scrollTop = position;
     restingScroll = container.scrollTop;
+    updateFading();
   }
 
   // older responses are easy to read again while the player looks at them
