@@ -13,6 +13,8 @@
 function TerminalSounds(onSeek) {
   const storageKey = "404adventureSound";
   const volume = 0.5;
+  // most seeks are a high click, and about one in six is a low clunk
+  const lowSeekChance = 0.16;
 
   let audio, output, noise;
   let isOn = readSetting();
@@ -79,7 +81,7 @@ function TerminalSounds(onSeek) {
     }
   };
 
-  // one movement of the head: a click, and the thud of the arm behind it
+  // one movement of the head: a click, and the knock of the arm behind it
   this.seek = seek;
 
   ///////////////////////////////////////////
@@ -139,22 +141,25 @@ function TerminalSounds(onSeek) {
     }
     const start = audio.currentTime + delay;
     const strength = 0.5 + Math.random() * 0.5;
+    const isLow = Math.random() < lowSeekChance;
 
     const click = audio.createBufferSource();
     click.buffer = noise;
     const tone = audio.createBiquadFilter();
     tone.type = "bandpass";
-    tone.frequency.value = 1100 + Math.random() * 1500;
+    tone.frequency.value = isLow ? 1100 + Math.random() * 1500 : 1700 + Math.random() * 1100;
     tone.Q.value = 2.5;
     click.connect(tone).connect(fade(start, 0.42 * strength, 0.022)).connect(output);
     click.start(start, Math.random() * 0.9, 0.05);
 
-    const thud = audio.createOscillator();
-    thud.frequency.setValueAtTime(190, start);
-    thud.frequency.exponentialRampToValueAtTime(70, start + 0.03);
-    thud.connect(fade(start, 0.22 * strength, 0.035)).connect(output);
-    thud.start(start);
-    thud.stop(start + 0.06);
+    const knock = audio.createOscillator();
+    knock.frequency.setValueAtTime(isLow ? 190 : 520, start);
+    knock.frequency.exponentialRampToValueAtTime(isLow ? 70 : 280, start + 0.03);
+    const knockStrength = isLow ? 0.22 : 0.14;
+    const knockLength = isLow ? 0.035 : 0.018;
+    knock.connect(fade(start, knockStrength * strength, knockLength)).connect(output);
+    knock.start(start);
+    knock.stop(start + 0.06);
   }
 
   // a gain that starts at full strength and dies away
