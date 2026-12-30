@@ -238,7 +238,7 @@ const woods = [
 ];
 const wizard = ["next", "next", "no", "next", "ride cart"];
 const coldStorage = [
-  "s", "open door 22", "talk to receptionists", "s",
+  "s", "open door 22", "talk to receptionists", "e", "talk to jim", "trust fall", "w", "s",
   "w", "w", "move teapot", "take ice",
   "e", "e", "e", "wait", "wait", "wait",
   "e", "copy", "w", "w", "n", "n", "n", "n"
@@ -338,13 +338,16 @@ test("touching a pop-up flower blocks the way until three are closed", () => {
   assert.match(game.sayAll("s", "w"), /CLOSE the flowers first[^]*CLOSE the flowers first/);
   game.sayAll("close flower", "close flower");
   assert.match(game.say("close it"), /see the paths again/);
-  assert.match(game.say("s"), /only one place left/);
+  assert.match(game.say("s"), /same railroad/);
 });
 
-test("every path through the woods leads to the funnel", () => {
+test("every path through the woods leads to the railroad", () => {
   for (const start of ["deepWoods", "ghostTown", "popupThicket"]) {
     const game = startGame((gameData) => { gameData.start = start; });
-    assert.match(game.say("s"), /only one place left/);
+    assert.match(game.say("s"), /same railroad/);
+    for (const direction of ["e", "west", "up"]) {
+      assert.match(game.say(direction), /voice|dragon/, direction);
+    }
     assert.match(game.say("s"), /crooked tower/);
   }
 });
@@ -373,6 +376,24 @@ test("only door 22 leads into cold storage", () => {
   assert.match(game.sayAll("n", "s"), /freezing lobby/);
 });
 
+test("every door at cold storage has a link", () => {
+  for (const number of [21, 22, 23, 25, 53, 80, 443, 3389, 8080]) {
+    const game = startGame((gameData) => { gameData.start = "offsiteDoor"; });
+    // without the key card, door 22 stays closed, and the links of the next room do not count
+    game.say("drop card");
+    const linksBefore = game.linkAddresses().length;
+    game.say(`open door ${number}`);
+    assert.ok(game.linkAddresses().length > linksBefore, `door ${number}`);
+  }
+});
+
+test("the trust fall gives points once", () => {
+  const game = startGame((gameData) => { gameData.start = "meetingRoom"; });
+  assert.match(game.sayAll("talk to jim", "yes"), /Caught Exception/);
+  assert.match(game.say("trust fall"), /AGAIN/);
+  assert.strictEqual(game.getProgress().score, 10);
+});
+
 test("the teapot makes tea and refuses coffee", () => {
   const game = startGame((gameData) => { gameData.start = "coldAisleFour"; });
   assert.match(game.say("brew coffee"), /I'm a TEAPOT/);
@@ -389,10 +410,11 @@ test("cookies cannot be dropped, and hints lead out of the loop", () => {
   const game = startGame((gameData) => { gameData.start = "crumbTrail"; });
   assert.match(game.sayAll("take cookie", "drop cookie"), /only CLEAR them/);
   game.sayAll("s", "wait", "wait", "wait", "s", "s");
-  assert.match(game.sayAll("s", "s"), /other SIGNPOST/);
-  assert.match(game.sayAll("s", "s"), /Is that a COOKIE/);
-  assert.match(game.say("s"), /TOO MANY REDIRECTS/);
-  assert.match(game.sayAll("s", "hint"), /Type CLEAR COOKIES/);
+  for (const loop of [1, 2]) {
+    assert.match(game.say("s"), /at a crossing[^]*right where you were last time/, `loop ${loop}`);
+  }
+  assert.match(game.say("s"), /at a crossing[^]*TOO MANY REDIRECTS/);
+  assert.match(game.sayAll("s", "hint"), /TOO MANY REDIRECTS[^]*Type CLEAR COOKIES/);
   game.say("eat cookie");
   assert.match(game.say("s"), /deep in the woods/);
 });

@@ -975,7 +975,7 @@ places:
         state: [true]
         if: "He is a [Man in the Middle](https://en.wikipedia.org/wiki/Man-in-the-middle_attack). He stands
              between two sides, and he is very interested in what they send each other. His laptop has
-             a sticker that says 'I LOVE ADVERTS'."
+             a sticker that says 'ENCRYPTION IS RUDE'."
         else: "There is nobody here. For now."
     actions:
       use:
@@ -1513,91 +1513,58 @@ places:
     directions:
       north:
         place: farBank
+      # with the cookie, the path leads back to this same place
       south:
         action: "condition"
         test: [{item: cookie}]
         state: [true]
         if:
-          - "The SIGNPOST swings around. \"Welcome back!\" it says. \"We'll take you right where you were last time!\" "
           - action: "condition"
             test: [secondLoop]
             state: [true]
             if:
-              - "The trees groan. A voice from above says \"TOO MANY REDIRECTS. Have you tried to CLEAR something?\""
-              - action: "setTrue"
-                state: "thirdLoop"
+              action: "setTrue"
+              state: "thirdLoop"
             else:
               action: "condition"
               test: [redirectLooped]
               state: [true]
               if:
-                - "Then it stops and sniffs. \"Mmm. Is that a COOKIE? That's how I always recognize you!\""
-                - action: "setTrue"
-                  state: "secondLoop"
-              else: "It seems very sure about this."
-          - action: "setTrue"
-            state: "redirectLooped"
-          - "<br><br>"
-          - action: "goTo"
-            destination: redirectClearing
-        else:
-          - "\"Oh, a new visitor,\" says the SIGNPOST. It has nothing on you, so it lets you through.<br><br>"
-          - action: "goTo"
-            destination: deepWoods
-    look:
-      default: "You are at a crossing with a tall SIGNPOST. The path goes north and south."
-      signpost/sign/post:
-        - "It has '[302](https://en.wikipedia.org/wiki/HTTP_302)' carved into it, and one arm that turns. "
-        - action: "condition"
-          test: [{item: cookie}]
-          state: [true]
-          if: "The arm points at you. It says 'WELCOME BACK' and then, in small letters, your name."
-          else: "The arm says 'SOUTH: FOUND. SORT OF. TEMPORARILY.'"
-    actions:
-      talk:
-        default: "\"I don't know where anything is,\" says the SIGNPOST. \"I only know where it is instead.\""
-
-# redirectClearing
-  redirectClearing:
-    name: "the clearing with the other signpost"
-    hint:
-      action: "condition"
-      test: [{item: cookie}]
-      state: [true]
-      if: "You're going around in circles because the signposts remember you. You could CLEAR whatever helps them remember."
-      else: "They don't know you anymore. Go SOUTH."
-    directions:
-      north: &clearingExit
-        place: signpost302
-      east: *clearingExit
-      west: *clearingExit
-      south:
-        action: "condition"
-        test: [{item: cookie}]
-        state: [true]
-        if:
-          - "\"Welcome back!\" says the other SIGNPOST. \"You were at the first signpost last time!\" Before you can
-             complain, you are there again.<br><br>"
+                action: "setTrue"
+                state: "secondLoop"
+              else:
+                action: "setTrue"
+                state: "redirectLooped"
           - action: "goTo"
             destination: signpost302
         else:
           action: "goTo"
           destination: deepWoods
     look:
-      default: "You are in a small clearing with a SIGNPOST. It looks a lot like the last one. The path goes south, and
-                every other path goes back."
-      signpost/sign/post: "It also says '302'. Its arm points at the first signpost. The two of them have never met, but they
-                           speak highly of each other."
+      default:
+        - "You are at a crossing with a tall SIGNPOST. The path goes north and south.<br><br>"
+        - &readSignpost
+          action: "condition"
+          test: [{item: cookie}, thirdLoop]
+          state: [true, true]
+          if: "The SIGNPOST reads: \"TOO MANY REDIRECTS!\""
+          else: "The SIGNPOST reads: \"Welcome back! We'll take you right where you were last time!\""
+      signpost/sign/post:
+        - *readSignpost
+        - "<br><br>The number [302](https://en.wikipedia.org/wiki/HTTP_302) is carved into the post. Small letters under it say: 'THIS SIGN USES COOKIES.'"
+    actions:
+      talk:
+        default: "It's a signpost. It doesn't talk."
 
 # deepWoods
   deepWoods:
     name: "the deep woods"
-    hint: "Every path here ends up in the same field, to the SOUTH. Everything else is sightseeing."
+    hint: "Every path here ends up in the same place, to the SOUTH. Everything else is sightseeing."
     directions:
       north:
         place: signpost302
       south:
-        place: funnelField
+        place: plotRailroad
       east:
         place: popupThicket
       west:
@@ -1644,7 +1611,7 @@ places:
         if: *blockedByFlowers
         else:
           action: "goTo"
-          destination: funnelField
+          destination: plotRailroad
     look:
       default:
         action: "condition"
@@ -1713,7 +1680,7 @@ places:
       east:
         place: deepWoods
       south:
-        place: funnelField
+        place: plotRailroad
     look:
       default: "You are in an [old ghost town](https://en.wikipedia.org/wiki/GeoCities). Every house has a different wallpaper,
                 and all of them hurt. A tinny song plays on a loop. There is a COUNTER, a MAN with a shovel, and a
@@ -1740,10 +1707,10 @@ places:
       cloud: "You always wondered what it looks like up close. It's [someone else's computer](https://xkcd.com/908/)."
       building/box: "It has to be the offsite. It has no windows, and there is frost on the roof. It's much too far to walk."
 
-# funnelField, where all the paths through the woods meet again
-  funnelField:
-    name: "the funnel"
-    hint: "The wizard's tower is SOUTH. There is nothing here that wants you to go anywhere else."
+# plotRailroad, where all the paths through the woods meet again
+  plotRailroad:
+    name: "the plot railroad"
+    hint: "The wizard's tower is SOUTH. The Dungeon Master worked on it all weekend."
     directions:
       north:
         place: deepWoods
@@ -1753,13 +1720,35 @@ places:
         place: popupThicket
       south:
         place: wizardTower
+      east: &leaveTheRails
+        action: "random"
+        choices:
+          - "\"Are you SURE that you want to do that?\" asks a voice behind the cardboard screen. You hear dice. You are back on the tracks."
+          - "You roll a natural 20. \"The hedge needs a 21,\" says the voice behind the screen."
+          - "\"You can do ANYTHING you want,\" says the voice behind the screen. \"But there is a very nice tower to the SOUTH.\""
+          - "A dragon lands in your way. It's much too big for you. It points SOUTH with one claw, and it looks a bit sorry about it."
+      west: *leaveTheRails
+      southeast: *leaveTheRails
+      southwest: *leaveTheRails
+      up: *leaveTheRails
+      down: *leaveTheRails
     look:
-      default: "You are in a field with a hedge on both sides. It starts wide, and it gets narrower and narrower toward the south, until there
-                is only one place left to go: a crooked TOWER. There is a SIGN in the grass. Behind you, paths lead to the deep woods (north), a
-                ghost town (northwest) and a thicket (northeast)."
-      sign: "'YOU ARE IN THE [FUNNEL](https://en.wikipedia.org/wiki/Purchase_funnel). Every path ends here. Thank you for choosing this path.'"
-      hedge/field/grass: "Somebody cut the hedge so that you only see the tower. It works very well."
-      tower: "It leans a little toward you, like a salesman."
+      default: "All the paths from the woods end here, on the same railroad TRACKS. They go straight south to a crooked TOWER, and a tall HEDGE on each side
+                makes sure that you do, too. A cardboard SCREEN stands next to the tracks. There is a SIGN in front of it. Behind you, paths
+                lead to the deep woods (north), a ghost town (northwest) and a thicket (northeast)."
+      sign: "'YOU ARE NOT BEING [RAILROADED](https://www.shamusyoung.com/twentysidedtale/?p=612). YOU JUST HAPPEN TO WANT TO SEE THE TOWER. - THE DUNGEON MASTER'"
+      tracks/track/rails/railroad: "There are no switches and no other stations. It's the only railroad that you can't get off, because of the story."
+      hedge: "It looks like somebody drew it in a hurry, about when you said 'I go east'."
+      screen/master/dm/dungeon: "Somebody sits behind it with a lot of notes. You see the title of one page: 'WHAT IF THEY DON'T GO TO THE TOWER'. The rest of
+                                 the page is empty."
+      tower: "It has a lot more detail than everything else around here."
+    actions:
+      talk:
+        default: "\"What do you do?\" asks the voice behind the screen. You think about it. \"You go SOUTH?\" it says. \"Great idea.\""
+      roll:
+        default: "You roll a natural 1. You trip over the tracks, toward the SOUTH."
+      jump/climb/cut/leave/escape:
+        default: *leaveTheRails
 
 # wizardTower
   wizardTower:
@@ -1776,7 +1765,7 @@ places:
       toolbarDone: false
     directions:
       north:
-        place: funnelField
+        place: plotRailroad
       south:
         action: "condition"
         test: [driverInstalled]
@@ -1799,10 +1788,10 @@ places:
           test: [driverInstalled]
           state: [true]
           if: "The WIZARD is asleep on a pile of manuals. A golf CART waits on the road to the south, and DRIVER sits at the
-               wheel. The field is to the north."
+               wheel. The railroad tracks are to the north."
           else: "A WIZARD in a blue robe stands behind a gray box with a button on it. \"Welcome to the Driver Setup Wizard!\" he
                  says. \"I will guide you through the installation of your driver. Say NEXT to continue.\" A long, long
-                 road leads south. The field is to the north."
+                 road leads south. The railroad tracks are to the north."
       wizard: "A certified [setup wizard](https://en.wikipedia.org/wiki/Wizard_(software)). He recommends that you close all other
                wizards before you continue."
       driver: &driverLook
@@ -2016,14 +2005,14 @@ places:
           test: [{item: card}]
           state: [true]
           if:
-            - "You hold up your SSH key card. Door 22 asks if you're sure that you want to trust it. You type 'yes', like everybody does, without
-               reading. It opens with a cold sigh.<br><br>"
+            - "You hold up your SSH key card. Door 22 asks if you're [sure that you want to trust it](https://en.wikipedia.org/wiki/Trust_on_first_use). You type 'yes', like everybody
+               does, without reading. It opens with a cold sigh.<br><br>"
             - action: "setTrue"
               state: "rightDoorOpen"
             - action: "goTo"
               destination: frontDesk
           else:
-            - "Door 22 wants an SSH key card, and you don't have yours. You think back. "
+            - "Door 22 wants an [SSH](https://en.wikipedia.org/wiki/Secure_Shell) key card, and you don't have yours. You think back. "
             - action: "locateItem"
               item: "card"
               text: "You left it in {place}."
@@ -2031,15 +2020,15 @@ places:
           action: "condition"
           test: [{item: certificate}]
           state: [true]
-          if: "Door 443 reads your certificate for a long time. 'THIS CERTIFICATE BELONGS TO A DIFFERENT BUILDING,' it says. 'GO BACK TO SAFETY?'"
-          else: "Door 443 wants to see a certificate. You don't have one. It judges you, securely."
-        21: "Door 21 opens, and a man gives you a pile of files. \"The user name is ANONYMOUS, and the password is whatever you like,\" he says. He has worked here since 1971, and nobody has ever asked him for a badge. You give the files back."
+          if: "Door 443 reads your certificate for a long time. 'THIS [CERTIFICATE](https://en.wikipedia.org/wiki/Public_key_certificate) BELONGS TO A DIFFERENT BUILDING,' it says. 'GO BACK TO SAFETY?'"
+          else: "Door 443 wants to see a certificate. You don't have one. It judges you, [securely](https://en.wikipedia.org/wiki/HTTPS)."
+        21: "Door 21 opens, and a man gives you a pile of [files](https://en.wikipedia.org/wiki/File_Transfer_Protocol). \"The user name is ANONYMOUS, and the password is whatever you like,\" he says. He has worked here since 1971, and nobody has ever asked him for a badge. You give the files back."
         23: "Door 23 only opens if you shout your password at it. [That is how door 23 works.](https://en.wikipedia.org/wiki/Telnet) You shout it. The whole parking lot writes it down. The door stays closed."
-        25: "You open door 25, and eleven thousand letters fall on you. Most of them are about pills. It takes a while to close it again."
+        25: "You open door 25, and eleven thousand [letters](https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol) fall on you. Most of them are about [pills](https://en.wikipedia.org/wiki/Email_spam). It takes a while to close it again."
         53: "Door 53 knows where everything is. You ask it, and it thinks, and it thinks, and nothing in the whole building works until it answers. [It's always door 53.](https://isitdns.com)"
-        80: "Door 80 opens right away. There is a brick wall behind it, with a note: 'WE MOVED TO DOOR 443.'"
-        3389: "Behind door 3389 is a screen, and on the screen is somebody else's desk. Their mouse moves. It stops. It moves toward YOU. You close the door."
-        8080: "Door 8080 is somebody's test door. It opens to a lobby made of cardboard. A note says 'TODO: BUILDING'."
+        80: "Door 80 opens right away. There is a brick wall behind it, with a note: 'WE [MOVED PERMANENTLY](https://en.wikipedia.org/wiki/HTTP_301) TO DOOR 443.'"
+        3389: "Behind door 3389 is a screen, and on the screen is [somebody else's desk](https://en.wikipedia.org/wiki/Remote_Desktop_Protocol). Their mouse moves. It stops. It moves toward YOU. You close the door."
+        8080: "Door 8080 is somebody's test door. It opens to a lobby made of cardboard. A note says '[WORKS ON MY MACHINE](https://blog.codinghorror.com/the-works-on-my-machine-certification-program/)'."
         door/doors/reader/card/key: *pickDoor
         default: *pickDoor
       22:
@@ -2097,7 +2086,12 @@ places:
 # meetingRoom
   meetingRoom:
     name: "the meeting room at cold storage"
-    hint: "Jim will approve anything. You don't need his approval, but you could TALK to him. He could use some company."
+    hint:
+      action: "condition"
+      test: [trustFallDone]
+      state: [true]
+      if: "Jim is happy now. You can go WEST, or have a look at his servers to the EAST."
+      else: "Jim will approve anything. You don't need his approval, but you could TALK to him. He would love a TRUST FALL."
     states:
       metJim: false
       trustFallDone: false
@@ -2113,7 +2107,7 @@ places:
       jim/man/goggles: "Jim heard the word OFFSITE and packed for a retreat. He has been here for nine days, and he's still waiting for the kayaks. His badge
                         says 'CHIEF EVERYTHING OFFICER', and there is ice in his eyebrows."
       flipchart/chart:
-        - "'LEADERSHIP OFFSITE. 1: Kayaks. 2: Campfire. 3: Quantum. 4: [TRUST FALL](https://en.wikipedia.org/wiki/Trust_fall).' "
+        - "'LEADERSHIP OFFSITE. 1: Kayaks. 2: Campfire. 3: Quantum. 4: [TRUST FALL](https://www.youtube.com/watch?v=mUJ3XX8hK74).' "
         - action: "condition"
           test: [trustFallDone]
           state: [true]
@@ -2145,13 +2139,25 @@ places:
               - "\"People keep QUITTING,\" says Jim. \"I think it's the font on our mission statement.\" You think about the pile of letters
                  in his office. You say nothing."
               - "\"I asked the front desk about the kayaks,\" says Jim. \"They both said no.\""
-              - "\"We could still do the TRUST FALL,\" says Jim. \"No pressure. It's only the one thing I was looking forward to.\""
+              - action: "condition"
+                test: [trustFallDone]
+                state: [true]
+                if: "\"I feel so ALIGNED right now,\" says Jim. He is still thinking about the trust fall."
+                else: "\"We could still do the TRUST FALL,\" says Jim. \"No pressure. It's only the one thing I was looking forward to.\""
       trust/catch/yes/ok/sure/do:
         default:
-          - "\"Really?\" says Jim. He gets up, turns around, closes his eyes, and falls. You catch him. He weighs about as much as a parka full of
-             slides. \"THIS,\" he says, looking up at you, \"is what an offsite is FOR.\" He draws a big green check on the flipchart."
-          - action: "setTrue"
-            state: "trustFallDone"
+          action: "condition"
+          test: [trustFallDone]
+          state: [true]
+          if: "\"AGAIN?\" says Jim. He is already falling. You catch him again. This could become a weekly meeting."
+          else:
+            - "\"Really?\" says Jim. He gets up, turns around, closes his eyes, and falls. You catch him. He weighs about as much as a parka full of
+               slides. \"THIS,\" he says, looking up at you, \"is what an offsite is FOR.\" He draws a big green check on the flipchart."
+            - action: "setTrue"
+              state: "trustFallDone"
+            - action: "achievement"
+              description: "Caught Exception"
+              points: 10
       no/refuse/decline:
         default: "\"No problem,\" says Jim. \"Let's circle back.\" He looks at the twelve empty chairs."
       fall:
@@ -2228,8 +2234,8 @@ places:
                                                it, and so is the slide from the conference. Nobody has ever found out what it's for. The manual has one page: 'Nothing is
                                                decided until somebody [LOOKS](https://en.wikipedia.org/wiki/Observer_effect_(physics)).'"
       console/screen/organ/switches/switch/monitor: "It has four hundred switches, and none of them have a label. The only thing on the screen is a
-                                                     [cat with the body of a pastry](https://knowyourmeme.com/memes/nyan-cat). It flies through space and pulls a
-                                                     [rainbow](https://www.youtube.com/watch?v=QH2-TGUlwu4) behind it. A counter says that it has been flying for nine
+                                                     [some kind of weird cat](https://knowyourmeme.com/memes/nyan-cat). It flies through space and pulls a
+                                                     [rainbow](https://www.youtube.com/watch?v=2yJgwwDcgV8) behind it. A counter says that it has been flying for nine
                                                      days. This seems to be all that the servers do."
       cat/nyan/rainbow:
         action: "random"
@@ -2397,7 +2403,7 @@ places:
             - action: "stopCount"
             - action: "achievement"
               description: "Hot Standby"
-              points: 40
+              points: 30
     directions:
       west:
         place: coldHall
