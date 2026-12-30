@@ -56,6 +56,34 @@
   });
   updateSoundButton();
 
+  // the light bulb changes the page around the monitor from white to gray
+  const lightButton = document.getElementById("lightButton");
+  const lightStorageKey = "404adventureLight";
+  let isLightOn = true;
+  try {
+    isLightOn = localStorage.getItem(lightStorageKey) !== "off";
+  } catch (error) {
+    console.warn("Could not read the light setting", error);
+  }
+
+  function updateLight() {
+    document.documentElement.classList.toggle("lightOff", !isLightOn);
+    lightButton.setAttribute("aria-pressed", String(isLightOn));
+    lightButton.title = isLightOn ? "Turn light off" : "Turn light on";
+  }
+
+  lightButton.addEventListener("click", function() {
+    isLightOn = !isLightOn;
+    updateLight();
+    try {
+      localStorage.setItem(lightStorageKey, isLightOn ? "on" : "off");
+    } catch (error) {
+      console.warn("Could not store the light setting", error);
+    }
+    game.focus();
+  });
+  updateLight();
+
   // browsers keep a page silent until the first click or key press
   for (const eventName of ["pointerdown", "keydown"]) {
     document.addEventListener(eventName, sounds.unlock, true);

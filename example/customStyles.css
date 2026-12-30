@@ -7,10 +7,12 @@
 */
 
 :root {
-  /* the page */
-  --wall: #4b2a40;
-  --wallShade: #331a2b;
-  --icon: #e6d3dc;
+  /* the page, with the light on */
+  --wall: #fff;
+  --icon: #5c5545;
+  --iconActive: #2a2621;
+  --iconHover: #2a262114;
+  --monitorShadow: #2a262180;
 
   /* the monitor */
   --case: #d5cab0;
@@ -30,6 +32,15 @@
   --letter: clamp(16px, min(2.5vw, 2.75dvh), 32px);
 }
 
+/* the light bulb button is off */
+:root.lightOff {
+  --wall: #5c5c5c;
+  --icon: #f1eee7;
+  --iconActive: #fff;
+  --iconHover: #ffffff24;
+  --monitorShadow: #000000a6;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -38,7 +49,8 @@ body {
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 42%, var(--wall) 30%, var(--wallShade));
+  background: var(--wall);
+  transition: background-color 0.2s;
 }
 
 /*///////////////////////
@@ -54,7 +66,7 @@ body {
     inset 0.12em 0 0.2em #fff4,
     inset -0.12em 0 0.3em #0002,
     0 0.2em 0 #857a61,
-    0 1.6em 2.2em -0.6em #0009;
+    0 1.5em 2em -0.7em var(--monitorShadow);
 }
 
 /* the four border colors make the sloped sides of the opening */
@@ -262,7 +274,7 @@ body {
 }
 
 /*///////////////////////
-// The two buttons on the page */
+// The buttons on the page */
 
 #gameTools {
   position: fixed;
@@ -284,7 +296,7 @@ body {
     color: var(--icon);
     cursor: pointer;
 
-    &:hover { background: #ffffff1f; color: #fff; }
+    &:hover { background: var(--iconHover); color: var(--iconActive); }
     &:focus-visible { outline: 2px solid var(--icon); outline-offset: 2px; }
   }
 
@@ -298,7 +310,8 @@ body {
     stroke-linejoin: round;
   }
 
-  [aria-pressed="true"] .cross, [aria-pressed="false"] .waves { display: none; }
+  [aria-pressed="true"] .cross, [aria-pressed="false"] .waves,
+  [aria-pressed="false"] .rays { display: none; }
 }
 
 /*///////////////////////
@@ -320,7 +333,7 @@ body {
 
   #screen {
     border-radius: 20px;
-    box-shadow: 0 0 0 2px #1d0e18;
+    box-shadow: 0 0 0 2px var(--recess);
   }
 
   #theGame {
@@ -340,5 +353,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   #glass::after, .switchingOn #theGame, #input::after { animation: none; }
-  .response { transition: none; }
+  .response, body { transition: none; }
 }
