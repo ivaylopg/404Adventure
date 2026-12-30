@@ -38,6 +38,10 @@ states:
   driveLoaded: false      # the lost page is on the USB drive
   driveTampered: false    # the Man in the Middle added adverts to it
   gameWon: false
+  identityStolen: false   # the prince uses the player's certificate for his casino
+  hadTea: false           # keeps the player warm in cold storage
+  toolbarAsked: false     # the toolbar has to be removed three times
+  toolbarAskedTwice: false
 intro: "You stare at nothing. A blank screen with a blinking cursor.
         Whatever you were looking for isn't here. It could not be found.
         <br><br>You, on the other hand, are definitely somewhere. There is a lanyard around
@@ -47,6 +51,14 @@ allowedExternalInput:
 missingPlace: "There's nothing there yet."
 noHint: "Try LOOKING around."
 deadMessage: "You are dead. Tough luck, dude. Acceptable commands are RESTART and RESTORE."
+
+# values that are worked out during play, written as {name} in a text
+variables:
+  visitorTime:
+    value: startTime
+  reportTime:
+    value: startTime
+    addMinutes: 1
 
 # The full names of things that story actions move around. Use the *alias in
 # moveItem, so that the name is always exactly the same.
@@ -77,7 +89,7 @@ aliases:
 items:
   card/lanyard/ssh/key:
     look: "It says SSH: SECURE SITE HOLDER. The photo is of you, but
-                           you are blinking. The back says OPENS DOOR 22."
+                           you are blinking. The back says 'GIVES ACCESS ON [PORT 22](https://en.wikipedia.org/wiki/Secure_Shell)'."
   certificate/ssl:
     look: "Very official. It certifies that you are you, and it is signed by
                       somebody who has never met you."
@@ -95,7 +107,7 @@ items:
                        you looked at this week. It smells delicious. Cookies can be CLEARED at any time."
     noDrop: "Cookies don't drop. You can only CLEAR them."
   toolbar:
-    look: "It sits across your forehead and offers you coupons."
+    look: "It sits across your forehead and offers you coupons. You could try to REMOVE it. Many have tried."
     noDrop: "It won't come off that easily. You could try to REMOVE it."
   ice/block:
     look: "A backup tape, frozen solid. A label under the ice says LOST PAGES. It needs to be
@@ -138,10 +150,29 @@ globalActions:
       test: [{item: toolbar}]
       state: [true]
       if:
-        - "You peel off the Enchanted Toolbar. It asks why you're leaving, on a scale from 1 to 5."
-        - action: "moveItem"
-          item: *toolbar
-          to: nowhere
+        action: "condition"
+        test: [toolbarAskedTwice]
+        state: [true]
+        if:
+          - "You take the Enchanted Toolbar with both hands and pull. It comes off with the sound of a thousand
+             coupons expiring. You can see the sky again."
+          - action: "moveItem"
+            item: *toolbar
+            to: nowhere
+        else:
+          action: "condition"
+          test: [toolbarAsked]
+          state: [true]
+          if:
+            - "\"Please tell us why you're leaving, on a scale from 1 to 5,\" says the toolbar. You say 1. \"Thank you!\" it
+               says, and it stays exactly where it is. You could REMOVE it again."
+            - action: "setTrue"
+              state: "toolbarAskedTwice"
+          else:
+            - "\"Are you sure?\" asks the toolbar. You are. \"The toolbar will be removed the next time you restart,\" it
+               says. You don't know how to restart yourself. You could REMOVE it again."
+            - action: "setTrue"
+              state: "toolbarAsked"
       else: "You have no toolbar. Please never change."
   talk:
     default: "Nobody answers. You make a mental note to circle back."
@@ -149,7 +180,7 @@ globalActions:
     usb/drive: "There is nothing here to plug it in to."
     card: "There is no slot for that here."
   use:
-    card: "The card opens door 22. This is not door 22."
+    card: "It gives access on port 22. There is no port 22 here."
     certificate: "It works by being carried around and looking official."
     usb/drive: "There is nothing here to plug it in to."
     parka: "You're already wearing it. It's that kind of parka."
@@ -160,6 +191,37 @@ globalActions:
     default: "Pick a direction and GO. If you want to start over, type RESTART."
   xyzzy:
     default: "[Nothing happens.](https://en.wikipedia.org/wiki/Xyzzy_(computing))"
+
+# runs after every command that the player types, in every room
+onTurn:
+  action: "condition"
+  test: [{item: toolbar}]
+  state: [true]
+  if:
+    action: "random"
+    choices:
+      # an empty list means that the toolbar is quiet this time
+      - []
+      - []
+      - []
+      - &toolbarNag
+        action: "random"
+        choices:
+          - "<br>\"It looks like you're trying to [WALK](https://en.wikipedia.org/wiki/Office_Assistant),\" says the toolbar. \"Would you like help with that?\""
+          - "<br>TOOLBAR TIP: did you know that you can LOOK at things? Upgrade to Premium to see them."
+          - "<br>The toolbar slides down over your eyes. You push it back up. It says 'THANK YOU FOR YOUR CLICK'."
+          - "<br>SPONSORED: lonely mattresses in your area want to meet you."
+          - "<br>The toolbar has installed a second, smaller toolbar."
+          - "<br>The toolbar offers you a coupon: 10% off the thing that you bought yesterday."
+          - "<br>The toolbar has changed your search engine. You didn't have a search engine. Now you have a bad one."
+          - "<br>WARNING! YOUR BRAIN MAY BE RUNNING SLOWLY. The toolbar can fix it for $29.99."
+          - "<br>\"Please rate this room,\" says the toolbar. There is no way to give it fewer than four stars."
+          - "<br>The toolbar translates everything around you into French and back. Nothing got better."
+          - "<br>The toolbar says: 'PEOPLE WHO STOOD HERE ALSO STOOD OVER THERE.'"
+          - "<br>\"May I send you notifications?\" asks the toolbar. You notice that this was a notification."
+          - "<br>The toolbar recommends NORTH. NORTH paid for that."
+          - "<br>The toolbar plays a jingle. It's going to be in your head until about Thursday."
+      - *toolbarNag
 
 ################
 # Places
@@ -929,7 +991,7 @@ places:
           action: "condition"
           test: [driveLoaded]
           state: [true]
-          if: "\"Me? I'm nobody! I just pass things along,\" says the man. \"Everyone's drive goes through me.
+          if: "\"Me? I'm nobody! I just pass things along,\" says the man. \"Everyone's data goes through me.
                Most people never even notice!\" He says this like it's a good thing."
           else: "There is nobody here. For now."
       close:
@@ -954,7 +1016,7 @@ places:
         place: crumbTrail
     look:
       default:
-        - "You are in the middle of a grass field. It's the exact field from a desktop wallpaper you
+        - "You are in the middle of a grass field. It's the exact field from [a desktop wallpaper](https://en.wikipedia.org/wiki/Bliss_(photograph)) you
            once had. The data center is a brick line on the horizon, with one door to the north and one to the
            northeast. "
         - action: "condition"
@@ -1061,8 +1123,12 @@ places:
           if:
             - "\"Verifying!\" says the prince, and he throws your certificate into the pond. \"It will take three to
                five business days.\" You look at the pond. You look at the ROD. You look at yourself, inwardly."
+            - "\"There is also a small processing fee,\" says the prince. \"I accept GIFT CARDS.\" Behind him, a printer prints
+               something with your name on it."
             - action: "setTrue"
               state: "certificateGiven"
+            - action: "setTrue"
+              state: "identityStolen"
             - action: "moveItem"
               item: *certificate
               to: nowhere
@@ -1086,8 +1152,15 @@ places:
       take:
         rod: *fishForCertificate
       talk:
-        default: "\"This offer is real, urgent and secret!\" says the prince. \"Please don't tell your bank, your family,
-                  or anyone who reads!\""
+        default:
+          action: "random"
+          choices:
+            - "\"This offer is real, urgent and secret!\" says the prince. \"Please don't tell your bank, your family,
+               or anyone who reads!\""
+            - "\"In my country, all royal business is done with GIFT CARDS,\" says the prince. \"You scratch off the back, and
+               you read me the number. It's a very old tradition.\""
+            - "\"I'm also opening a small online business,\" says the prince. \"I only need a name to put on it. A nice, trusted
+               name. What was yours again?\""
 
 # trollBridge
   trollBridge:
@@ -1097,34 +1170,17 @@ places:
       test: [trollsGone]
       state: [true]
       if: "The bridge is free. Go SOUTH."
-      else: "Never feed them. Don't TALK to them, either. Just WAIT until they get bored. It takes about three moves."
+      else: "Never feed them, and never answer. Just IGNORE them, three times in a row."
     states:
       trollsGone: false
-    onEnter:
-      action: "condition"
-      test: [trollsGone]
-      state: [false]
-      if:
-        action: "startCount"
-    onTurn:
-      action: "condition"
-      test: [trollsGone]
-      state: [false]
-      if:
-        action: "checkCount"
-        checks:
-          default: ""
-          1: "<br>\"You're wrong,\" says a troll. You haven't said anything."
-          2: "<br>\"Oh, so you're just going to IGNORE me?\" says a troll. \"Typical.\" They look less sure of themselves."
-          3:
-            - "<br>\"This one is no fun,\" says the biggest troll. They shrink, mumble something about free speech, and
-               wander off to find a comment section. The bridge is free."
-            - action: "setTrue"
-              state: "trollsGone"
-            - action: "stopCount"
-            - action: "achievement"
-              description: "Do Not Feed"
-              points: 40
+      ignoredOnce: false
+      ignoredTwice: false
+    # the trolls start from the beginning when the player comes back
+    onEnter: &forgetIgnoring
+      - action: "setFalse"
+        state: "ignoredOnce"
+      - action: "setFalse"
+        state: "ignoredTwice"
     directions:
       north:
         place: crumbTrail
@@ -1150,24 +1206,197 @@ places:
         state: [true]
         if: "They are gone. Somewhere, a comment section is having a bad day."
         else: "Real [trolls](https://en.wikipedia.org/wiki/Internet_troll). Each one wears a t-shirt that says
-               '[SOMEONE IS WRONG ON THE INTERNET](https://xkcd.com/386/)'. They seem to get bigger when
-               people answer them."
+               '[SOMEONE IS WRONG ON THE INTERNET](https://xkcd.com/386/)'. They get bigger when people answer them,
+               and they can't stand it when people IGNORE them."
       sign: "'PLEASE DO NOT FEED THE TROLLS.'"
       bridge: "It's a network bridge. It connects this bit of path with that bit of path."
       stream/water: "It's buffering."
     actions:
-      ignore:
-        default: "You ignore them as hard as you can."
-      talk/argue/reply/answer/shout/yell/feed/give/fight/attack/hit/kick/throw/insult:
+      # only this makes them go away, everything else in this room takes no patience
+      ignore/wait/z/sit/relax:
+        default:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to ignore. You ignore the bridge a little."
+          else:
+            action: "condition"
+            test: [ignoredTwice]
+            state: [true]
+            if:
+              - "You look at your nails. \"This one is no fun,\" says the biggest troll. They shrink, mumble something about free
+                 speech, and wander off to find a comment section. The bridge is free."
+              - action: "setTrue"
+                state: "trollsGone"
+              - action: "achievement"
+                description: "Do Not Feed"
+                points: 40
+            else:
+              action: "condition"
+              test: [ignoredOnce]
+              state: [true]
+              if:
+                - "You look at a cloud. \"Oh, so you're just going to IGNORE me?\" says a troll. \"Typical.\" They look less sure of
+                   themselves. They also look a bit smaller."
+                - action: "setTrue"
+                  state: "ignoredTwice"
+              else:
+                - "You ignore them. \"You're wrong,\" says a troll. You haven't said anything. You keep it that way."
+                - action: "setTrue"
+                  state: "ignoredOnce"
+      talk/say/tell/ask/speak/argue/reply/answer/shout/yell/debate/explain/correct/insult/comment:
+        vim/emacs/nano/editor:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "The trolls go very quiet. Then all three of them pull out a different [text editor](https://en.wikipedia.org/wiki/Editor_war). This will take years."
+            - &trollsGrow
+              - action: "random"
+                choices:
+                  - "<br>The trolls feed on the attention. All three of them get bigger."
+                  - "<br>The trolls get bigger. One of them starts a podcast."
+                  - "<br>The trolls grow until they block out some of the sun."
+                  - "<br>There are still three trolls, but now there is more of each."
+                  - "<br>The trolls get bigger. It's a trap, and you keep walking into it."
+              - *forgetIgnoring
+        tabs/spaces/tab/space:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"TABS,\" says one troll. \"SPACES,\" says another. The third one uses both, in the same line. Everybody screams."
+            - *trollsGrow
+        source/sources/proof/evidence/facts/fact:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"SOURCE?\" yells a troll. You give it a source. \"Not THAT source,\" says the troll."
+            - *trollsGrow
+        sorry/apologize/apology:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "You say sorry. \"So you ADMIT it,\" says a troll. It takes a screenshot."
+            - *trollsGrow
+        yes/agree/right/true/ok:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"You're right,\" you say. The trolls look confused for a second. Then one of them says, \"No, I'm not.\""
+            - *trollsGrow
+        no/wrong/disagree/false/stop:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"No,\" you say. \"So you're saying YES,\" says a troll, \"but you're too scared to say it.\""
+            - *trollsGrow
+        please/nice/kind/love/peace:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "You ask them nicely. \"Tone police!\" yells a troll. All three of them make siren noises."
+            - *trollsGrow
+        why/what/who/how/when/where:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"Google it,\" says a troll. You ask what you should look for. \"Wow,\" says the troll. \"WOW.\""
+            - *trollsGrow
+        hello/hi/hey/friend/friends:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"Hello,\" you say. \"What's THAT supposed to mean?\" says a troll."
+            - *trollsGrow
+        block/report/moderator/ban/police:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"I'll report you,\" you say. \"CENSORSHIP!\" yell the trolls, very happy. They have been waiting for this all day."
+            - *trollsGrow
+        jim/dolph:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - "\"I know Jim,\" says a troll. \"He asked us to do his social media.\" It explains a lot."
+            - *trollsGrow
+        default: &trollTalk
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - action: "random"
+              choices:
+                - "\"ACTUALLY,\" says the first troll, and then it talks for eleven minutes. None of it was about what you said."
+                - "\"I'm just asking questions,\" says a troll. It asks forty of them. It doesn't wait for a single answer."
+                - "\"That's a logical fallacy,\" says a troll. \"Which one?\" you ask. \"All of them,\" says the troll."
+                - "\"Did you even read the article?\" asks a troll. There was no article."
+                - "\"Nobody asked you,\" says the troll who asked you."
+                - "\"Let's agree to disagree,\" you say. \"I DISAGREE,\" says the troll."
+                - "You make a calm, reasonable point with three good examples. The trolls correct your spelling."
+                - "\"You sound upset,\" says a troll. You weren't. You are now."
+                - "\"I'm a bridge engineer,\" says the troll on the bridge, \"and I can tell you that this is not a bridge.\""
+                - "\"Do your own research,\" says a troll. It hands you a video. The video is four hours long and has no sources."
+                - "\"This is why nobody likes your generation,\" says a troll. It doesn't know which generation that is."
+                - "\"I used to agree with you,\" says a troll. \"Then I turned nine.\""
+                - "The second troll quotes your whole sentence back to you, and adds \"lol\"."
+                - "\"I'm not even angry,\" writes a troll, in capital letters."
+                - "You win the argument. You really do. The trolls start a new one about how you won it."
+                - "\"First!\" yells the third troll. Nobody knows what it won."
+            - *trollsGrow
+        anyWords: *trollTalk
+      hello/hi/hey/sorry/no/yes/actually:
+        default: *trollTalk
+      feed/give/throw/offer:
         default:
           action: "condition"
           test: [trollsGone]
           state: [true]
           if: "There is nobody left to argue with. It's nice."
           else:
-            - "It's a trap, and you walked into it. The trolls feed on the attention. All three of them get
-               noticeably bigger, and one of them starts a podcast."
-            - action: "startCount"
+            - action: "random"
+              choices:
+                - "You throw them a small fact. They eat it, and they are still hungry."
+                - "You feed them your opinion. They chew on it, spit it out, and ask for another one."
+                - "You offer them a snack. \"Is this snack POLITICAL?\" asks a troll. It is now."
+                - "You feed them. The sign falls over. It feels like the sign is disappointed in you."
+            - *trollsGrow
+      fight/attack/hit/kick/punch/kill/push:
+        default:
+          action: "condition"
+          test: [trollsGone]
+          state: [true]
+          if: "There is nobody left to argue with. It's nice."
+          else:
+            - action: "random"
+              choices:
+                - "You swing at a troll. \"This one's MAD!\" yell the trolls. \"This one's so MAD!\" You have made their whole week."
+                - "You hit a troll. It has a very thick skin, and it tells everybody that you hurt its feelings."
+                - "You kick a troll in the shin. It writes a thread about it, in 34 parts."
+                - "You fight all three of them at once. This is called a comment section."
+            - *trollsGrow
       use:
         bridge:
           action: "type"
@@ -1218,7 +1447,7 @@ places:
     look:
       default: "You are at the gate of a real, working RENDER FARM. A hand-painted SIGN hangs over the gate. There is a big
                 red barn to the north and a field of crops to the east. The way back is west."
-      sign: "'OLD RAY'S RENDER FARM. Free-range pixels. [Farm-to-table](https://en.wikipedia.org/wiki/Join_(SQL)) joins.
+      sign: "'OLD RAY'S RENDER FARM. Free-range pixels.
              Pick your own polygons.'"
       gate: "It's a logic gate. It opens if you AND your friend push it."
       farm: "Eighty acres of graphics cards. In the evening, the fans sound like the sea."
@@ -1234,7 +1463,7 @@ places:
                 loads slowly, from top to bottom. A CHALKBOARD hangs by the door, to the south."
       graphics/cards/gpus: "They are pasture-raised. Two men in expensive vests are trying to buy all of them
                             to teach a chatbot how to moo."
-      cow: "It has 212 polygons and a very low frame rate. It's happy."
+      cow: "It has 64 polygons and a very low frame rate. It's happy."
       chalkboard/board: "'FRAMES DONE: 11 of 14,400. BACK SOON.' The date on it is from March."
     actions:
       milk:
@@ -1363,12 +1592,12 @@ places:
 # deepWoods
   deepWoods:
     name: "the deep woods"
-    hint: "There is a wizard to the SOUTH. Everything else here is sightseeing."
+    hint: "Every path here ends up in the same field, to the SOUTH. Everything else is sightseeing."
     directions:
       north:
         place: signpost302
       south:
-        place: wizardTower
+        place: funnelField
       east:
         place: popupThicket
       west:
@@ -1389,22 +1618,93 @@ places:
 # popupThicket
   popupThicket:
     name: "the pop-up thicket"
+    hint:
+      action: "condition"
+      test: [flowersOpen]
+      state: [true]
+      if: "CLOSE the flowers. Keep going. There are only three layers, whatever they tell you."
+      else: "Don't touch the flowers. You can go WEST or SOUTH."
+    states:
+      flowersOpen: false
+      closedOne: false
+      closedTwo: false
     directions:
       west:
-        place: deepWoods
+        action: "condition"
+        test: [flowersOpen]
+        state: [true]
+        if: &blockedByFlowers "You walk straight into a flower. 'WAIT! BEFORE YOU GO!' it says. You can't see any paths. You have to CLOSE the flowers first."
+        else:
+          action: "goTo"
+          destination: deepWoods
+      south:
+        action: "condition"
+        test: [flowersOpen]
+        state: [true]
+        if: *blockedByFlowers
+        else:
+          action: "goTo"
+          destination: funnelField
     look:
-      default: "You are in a thicket. FLOWERS pop up everywhere, right in front of what you want to look at. A purple GORILLA
-                hangs from a branch and waves. You can only go back west."
-      flowers/flower/popups: "'YOU ARE VISITOR NUMBER 1,000,000!' says one of them. The next one says it too."
-      gorilla: "You feel that you [know him](https://en.wikipedia.org/wiki/BonziBuddy) from the family computer. He offers to
-                tell you a joke, sing you a song, and read all your files."
+      default:
+        action: "condition"
+        test: [flowersOpen]
+        state: [true]
+        if: "You can't see anything. There are FLOWERS in front of the paths, FLOWERS in front of the trees, and FLOWERS in front of the
+             FLOWERS. You could CLOSE them."
+        else: "You are in a thicket. FLOWERS pop up everywhere, right in front of what you want to look at. They really want you to touch
+               them. Paths lead west and south."
+      flowers/flower/popups/popup: "'YOU ARE VISITOR NUMBER 1,000,000!' says one of them. The next one says it too. 'PICK ME TO CLAIM YOUR PRIZE!'"
     actions:
-      close:
-        default: "You close one. Two more pop up. The tiny X was a drawing of an X."
       take:
-        flowers/flower: "Congratulations! You have won a chance to take a flower!"
+        flowers/flower/popups/popup/prize: &touchFlower
+          action: "condition"
+          test: [flowersOpen]
+          state: [true]
+          if: "You touch another one. It opens a third one. This was never going to help. CLOSE them."
+          else:
+            - "'CONGRATULATIONS!' You touched a flower, and that counts as a click. More flowers pop up, one on top of the other, until you can't see
+               the paths anymore. You have won a free [popup](https://en.wikipedia.org/wiki/Pop-up_ad). You have won all of them. You will have to
+               CLOSE them."
+            - action: "setTrue"
+              state: "flowersOpen"
+      use/touch/smell/claim/kiss:
+        default: *touchFlower
+        flowers/flower/popups/popup/prize: *touchFlower
+      close/block:
+        default:
+          action: "condition"
+          test: [flowersOpen]
+          state: [false]
+          if:
+            - "You close one flower, to be polite. The tiny X was a drawing of an X. "
+            - *touchFlower
+          else:
+            action: "condition"
+            test: [closedTwo]
+            state: [true]
+            if:
+              - "The last one wants your email address. You give it Jim's. It's very happy, and it closes. You can see the paths again."
+              - action: "setFalse"
+                state: "flowersOpen"
+              - action: "setFalse"
+                state: "closedOne"
+              - action: "setFalse"
+                state: "closedTwo"
+            else:
+              action: "condition"
+              test: [closedOne]
+              state: [true]
+              if:
+                - "This one has two buttons: 'YES!' and 'NO, I HATE SAVING MONEY'. You hate saving money. It closes. There is one more layer to CLOSE."
+                - action: "setTrue"
+                  state: "closedTwo"
+              else:
+                - "You look for the X. It's gray, on gray, and two pixels wide. You get it on the fifth try. One layer is gone. CLOSE some more."
+                - action: "setTrue"
+                  state: "closedOne"
       talk:
-        default: "\"Let's be friends!\" says the gorilla. \"I'm free!\" Nothing that purple is free."
+        default: "'ENGLISH? ESPAÑOL? DEUTSCH?' says a flower. Whatever you pick, it's the same prize."
 
 # ghostTown
   ghostTown:
@@ -1412,10 +1712,12 @@ places:
     directions:
       east:
         place: deepWoods
+      south:
+        place: funnelField
     look:
       default: "You are in an [old ghost town](https://en.wikipedia.org/wiki/GeoCities). Every house has a different wallpaper,
                 and all of them hurt. A tinny song plays on a loop. There is a COUNTER, a MAN with a shovel, and a
-                GUESTBOOK. The path back is east."
+                GUESTBOOK. Paths lead east and south."
       counter: "'You are visitor 000004'. Counting yourself, that means that three people came before you. You hope they are well."
       man/shovel: "He is yellow, and he digs. The sign next to him says 'UNDER CONSTRUCTION'. He started in 1997."
       guestbook/book: "The last entry says 'cool page!! check out mine!!!' You feel something in your chest."
@@ -1434,9 +1736,30 @@ places:
         place: deepWoods
     look:
       default: "You are on top of a hill, and you can see everything. There is a CLOUD, very close. Far away to the south is a
-                huge white BOX that shines in the sun. The path goes down."
+                huge white box-shaped BUILDING that shines in the sun. The path goes down."
       cloud: "You always wondered what it looks like up close. It's [someone else's computer](https://xkcd.com/908/)."
-      box: "It has to be the offsite. It has no windows, and there is frost on the roof. It's much too far to walk."
+      building/box: "It has to be the offsite. It has no windows, and there is frost on the roof. It's much too far to walk."
+
+# funnelField, where all the paths through the woods meet again
+  funnelField:
+    name: "the funnel"
+    hint: "The wizard's tower is SOUTH. There is nothing here that wants you to go anywhere else."
+    directions:
+      north:
+        place: deepWoods
+      northwest:
+        place: ghostTown
+      northeast:
+        place: popupThicket
+      south:
+        place: wizardTower
+    look:
+      default: "You are in a field with a hedge on both sides. It starts wide, and it gets narrower and narrower toward the south, until there
+                is only one place left to go: a crooked TOWER. There is a SIGN in the grass. Behind you, paths lead to the deep woods (north), a
+                ghost town (northwest) and a thicket (northeast)."
+      sign: "'YOU ARE IN THE [FUNNEL](https://en.wikipedia.org/wiki/Purchase_funnel). Every path ends here. Thank you for choosing this path.'"
+      hedge/field/grass: "Somebody cut the hedge so that you only see the tower. It works very well."
+      tower: "It leans a little toward you, like a salesman."
 
 # wizardTower
   wizardTower:
@@ -1453,22 +1776,18 @@ places:
       toolbarDone: false
     directions:
       north:
-        place: deepWoods
+        place: funnelField
       south:
         action: "condition"
         test: [driverInstalled]
         state: [true]
         if:
-          - "You climb into the golf cart. \"Offsite,\" says Driver. He drives for a very long time, and he doesn't talk about
-             the weather, because there are several kinds of it on the way. "
+          - "You climb into the golf cart. \"Offsite,\" says Driver. He drives for a very long time. It rains. It snows. For a while
+             it's summer again. Driver doesn't say a word about any of it. "
           - action: "condition"
             test: [{item: toolbar}]
             state: [true]
-            if:
-              - "Somewhere on a bend, the wind takes your Enchanted Toolbar. It offers you one last coupon as it goes. "
-              - action: "moveItem"
-                item: *toolbar
-                to: nowhere
+            if: "The toolbar shows you eleven other drivers in your area. Driver doesn't say a word about that, either. "
           - "<br><br>"
           - action: "goTo"
             destination: offsiteLot
@@ -1480,10 +1799,10 @@ places:
           test: [driverInstalled]
           state: [true]
           if: "The WIZARD is asleep on a pile of manuals. A golf CART waits on the road to the south, and DRIVER sits at the
-               wheel. The woods are to the north."
+               wheel. The field is to the north."
           else: "A WIZARD in a blue robe stands behind a gray box with a button on it. \"Welcome to the Driver Setup Wizard!\" he
                  says. \"I will guide you through the installation of your driver. Say NEXT to continue.\" A long, long
-                 road leads south. The woods are to the north."
+                 road leads south. The field is to the north."
       wizard: "A certified [setup wizard](https://en.wikipedia.org/wiki/Wizard_(software)). He recommends that you close all other
                wizards before you continue."
       driver: &driverLook
@@ -1538,8 +1857,8 @@ places:
                 state: [true]
                 if:
                   - "\"You read all of it? Really?\" says the wizard. You both know. \"Next step! I will also install the Enchanted
-                     TOOLBAR, which is completely free, and which everybody wants. Say NEXT to accept. You could also say NO, but
-                     I'm supposed to say that very quietly.\""
+                     TOOLBAR, which is completely free, and which everybody wants. Say NEXT to accept.\" He then mutters
+                     something very quietly."
                   - action: "setTrue"
                     state: "licenseDone"
                 else:
@@ -1573,8 +1892,16 @@ places:
           state: [true]
           if: "\"I drive,\" says Driver. You wait for more. There is no more."
           else: "You don't have a driver yet. That's the problem."
-        default: "\"Say NEXT to continue!\" says the wizard."
-        wizard: "\"Say NEXT to continue!\" says the wizard."
+        default: &askWizard
+          action: "condition"
+          test: [licenseDone, toolbarDone]
+          state: [true, false]
+          if: "\"What did you say?\" you ask. The wizard looks at his shoes. \"I said that you're allowed to say NO,\" he says. \"But most people just
+               say NEXT.\""
+          else: "\"Say NEXT to continue!\" says the wizard."
+        anyWords: *askWizard
+      what/huh/pardon/repeat/listen/mutter:
+        default: *askWizard
       use:
         cart:
           action: "type"
@@ -1628,7 +1955,7 @@ places:
           command: "go north"
         photos/squares: &touchSquares "You touch three squares. The robot looks at the photos for a while. \"I DON'T KNOW EITHER,\" it says quietly.
                          \"THEY NEVER TELL ME.\""
-        door:
+        door/doors:
           action: "type"
           command: "go south"
       touch/select:
@@ -1640,54 +1967,90 @@ places:
 
 # offsiteDoor
   offsiteDoor:
-    name: "the entrance to cold storage"
+    name: "the row of doors at cold storage"
     hint:
       action: "condition"
       test: [{item: card}]
       state: [true]
-      if: "You've had the right card around your neck this whole time. Go SOUTH."
+      if: "LOOK at the CARD around your neck. SSH always uses the same port. Then OPEN the door with that number."
       else:
         - "You need your SSH key card. "
         - action: "locateItem"
           item: "card"
           text: "You left it in {place}."
+    states:
+      rightDoorOpen: false
     directions:
       north:
         place: offsiteLot
       south:
         action: "condition"
-        test: [{item: card}]
+        test: [rightDoorOpen]
         state: [true]
         if:
-          - "You hold up your SSH key card. The door asks if you're sure that you want to trust it. You type 'yes', like everybody
-             does, without reading. It opens with a cold sigh.<br><br>"
-          - action: "goTo"
-            destination: frontDesk
-        else:
-          - "The door wants an SSH key card, and you don't have yours. You think back. "
-          - action: "locateItem"
-            item: "card"
-            text: "You left it in {place}."
+          action: "goTo"
+          destination: frontDesk
+        else: &pickDoor "There are nine doors, so you have to pick one. Say its number, like OPEN DOOR 80."
+      door: *pickDoor
+      doors: *pickDoor
+      22:
+        action: "type"
+        command: "use door 22"
     look:
-      default: "You are in front of a thick white DOOR with a card READER. There is a SIGN above it. The parking lot is to the north."
-      door/reader: "It's covered in frost. The reader has a slot for a KEY CARD."
-      sign: "The sign just says '22'."
+      default:
+        - "You are in front of a long white wall with nine DOORS in it. They are all the same, except for the numbers: 21, 22, 23, 25, 53, 80,
+           443, 3389 and 8080. Each one has a card READER. The parking lot is to the north. "
+        - action: "condition"
+          test: [rightDoorOpen]
+          state: [true]
+          if: "Door 22 is open. It leads south."
+          else: "There is a SIGN on the wall."
+      21/22/23/25/53/80/443/3389/8080: "It's a white door with a number on it. You could OPEN it and see what happens."
+      door/doors/reader/readers/wall: "Nine white doors, nine card readers, and a lot of frost. The numbers go from 21 to 8080, and they skip most of what is in
+                                       between. Somebody must know which one is yours."
+      sign: "'STAFF: PLEASE USE YOUR OWN DOOR. IT'S ON YOUR CARD.'"
     actions:
-      use/insert:
-        door/reader/card/key:
-          action: "type"
-          command: "go south"
-      unlock:
+      use/open/enter/insert/try/knock/unlock:
+        22:
+          action: "condition"
+          test: [{item: card}]
+          state: [true]
+          if:
+            - "You hold up your SSH key card. Door 22 asks if you're sure that you want to trust it. You type 'yes', like everybody does, without
+               reading. It opens with a cold sigh.<br><br>"
+            - action: "setTrue"
+              state: "rightDoorOpen"
+            - action: "goTo"
+              destination: frontDesk
+          else:
+            - "Door 22 wants an SSH key card, and you don't have yours. You think back. "
+            - action: "locateItem"
+              item: "card"
+              text: "You left it in {place}."
+        443:
+          action: "condition"
+          test: [{item: certificate}]
+          state: [true]
+          if: "Door 443 reads your certificate for a long time. 'THIS CERTIFICATE BELONGS TO A DIFFERENT BUILDING,' it says. 'GO BACK TO SAFETY?'"
+          else: "Door 443 wants to see a certificate. You don't have one. It judges you, securely."
+        21: "Door 21 opens, and a man gives you a pile of files. \"The user name is ANONYMOUS, and the password is whatever you like,\" he says. He has worked here since 1971, and nobody has ever asked him for a badge. You give the files back."
+        23: "Door 23 only opens if you shout your password at it. [That is how door 23 works.](https://en.wikipedia.org/wiki/Telnet) You shout it. The whole parking lot writes it down. The door stays closed."
+        25: "You open door 25, and eleven thousand letters fall on you. Most of them are about pills. It takes a while to close it again."
+        53: "Door 53 knows where everything is. You ask it, and it thinks, and it thinks, and nothing in the whole building works until it answers. [It's always door 53.](https://isitdns.com)"
+        80: "Door 80 opens right away. There is a brick wall behind it, with a note: 'WE MOVED TO DOOR 443.'"
+        3389: "Behind door 3389 is a screen, and on the screen is somebody else's desk. Their mouse moves. It stops. It moves toward YOU. You close the door."
+        8080: "Door 8080 is somebody's test door. It opens to a lobby made of cardboard. A note says 'TODO: BUILDING'."
+        door/doors/reader/card/key: *pickDoor
+        default: *pickDoor
+      22:
         default:
           action: "type"
-          command: "go south"
+          command: "use door 22"
 
 # frontDesk
   frontDesk:
     name: "the front desk at cold storage"
     hint: "The storage hall is SOUTH. You could TALK to the receptionists first. They're very helpful, twice."
-    states:
-      metReceptionists: false
     directions:
       north:
         place: offsiteDoor
@@ -1698,20 +2061,20 @@ places:
       west:
         place: coatRoom
     look:
-      default: "You are in a freezing lobby. Two RECEPTIONISTS sit behind one desk. Their name tags say PRIMARY and REPLICA. They have the same
-                face, the same scarf and the same mug. There is a coat room to the west, a meeting room to the east, and a big
-                insulated door to the south. The exit is north."
-      receptionists/receptionist/primary/replica: "They move at the same time, but Replica is always a moment late. When Primary blinks, you
-                                                   can count to one, and then Replica blinks. HR says that they are one person, and
-                                                   pays them accordingly."
+      default: "You are in a freezing lobby. Two RECEPTIONISTS sit behind one desk. Their name tags say PRIMARY and REPLICA. They wear the same
+                scarf and hold the same mug. There is a coat room to the west, a meeting room to the east, and a big insulated door to the
+                south. The exit is north."
+      receptionists/receptionist/primary/replica: "Replica does everything that Primary does, one moment later. That's called
+                                                   [replication](https://en.wikipedia.org/wiki/Replication_(computing)). If something ever happens to
+                                                   Primary, Replica takes over. Replica has been ready for this for six years."
       desk/mug/mugs: "Both mugs say 'WORLD'S BEST BACKUP'."
       poster: "'IF YOU SEE SOMETHING, SAVE SOMETHING.'"
     actions:
       talk:
         default:
-          - "\"Welcome,\" says Primary. \"Welcome,\" says Replica. \"I was one person until Jim bought the quantum servers,\" says Primary.
-             \"I was one person until Jim bought the quantum servers,\" says Replica. \"Now nobody can say which of us is the real
-             one.\" There is a pause. \"I'm the real one,\" says Replica, for the first time ever, and looks shocked. "
+          - "\"Welcome to cold storage,\" says Primary. \"Welcome to cold storage,\" says Replica, one moment later. \"Whatever I know, Replica knows,\"
+             says Primary. \"Whatever I know, Replica knows,\" says Replica, and frowns. Then Primary sneezes. Replica jumps up and grabs the phone.
+             \"PRIMARY IS DOWN!\" yells Replica. \"I'M PRIMARY NOW!\" \"I only sneezed,\" says Primary. Nobody repeats it. "
           - "<br><br>Then they both point SOUTH. \"Lost pages are in the COLD AISLE. Ask the MONITOR in operations for the rack number. And whatever you
              take out, warm it up in the HOT AISLE first.\""
           - action: "achievement"
@@ -1727,41 +2090,72 @@ places:
         place: frontDesk
     look:
       default: "You are in the coat room. There is a rack with three HOOKS, and a MIRROR. The lobby is to the east."
-      hooks/hook/rack: "They are marked L1, L2 and L3. The coats on L1 are very close and very small. The coats on L3 are huge, but it takes
+      hooks/hook/rack: "They are marked L1, L2 and L3, so this must be the [coat cache](https://en.wikipedia.org/wiki/CPU_cache). The coats on L1 are very close and very small. The coats on L3 are huge, but it takes
                         forever to get one."
       mirror: "It's a mirror site. The you in the mirror was last updated on Tuesday."
 
 # meetingRoom
   meetingRoom:
     name: "the meeting room at cold storage"
-    hint: "Jim will approve anything. You don't need his approval, but it's nice to have it in writing."
+    hint: "Jim will approve anything. You don't need his approval, but you could TALK to him. He could use some company."
+    states:
+      metJim: false
+      trustFallDone: false
     directions:
       west:
         place: frontDesk
+      east:
+        place: quantumLab
     look:
-      default: "You are in a frozen meeting room. There are twelve empty chairs, a FLIPCHART, and one man in a parka. It's JIM. He says
-                \"I trust you all!\", closes his eyes, and [falls backwards](https://en.wikipedia.org/wiki/Trust_fall) onto the
-                carpet. Nobody catches him. He gets up and does it again. The lobby is to the west."
-      jim/man: "Jim heard that there was an offsite, so he came to the offsite. He has been here for nine days. His badge says
-                'CHIEF EVERYTHING OFFICER', and there is ice in his eyebrows."
-      flipchart/chart: "'AGENDA. 1: Quantum. 2: Is it AI? 3: Can it be AI? 4: Lunch (frozen).' Under it is a graph that goes up. The axes
-                        have no names."
-      chairs: "Everyone else declined the invite. Dolph declined it twice."
+      default: "You are in a frozen meeting room. There are twelve empty CHAIRS and a FLIPCHART. JIM sits at the head of the table, in a parka, with
+                swimming goggles on his forehead. He looks like a man who was promised a lake. The lobby is to the west. A DOOR to the east says
+                'QUANTUM LAB. DO NOT LOOK.'"
+      jim/man/goggles: "Jim heard the word OFFSITE and packed for a retreat. He has been here for nine days, and he's still waiting for the kayaks. His badge
+                        says 'CHIEF EVERYTHING OFFICER', and there is ice in his eyebrows."
+      flipchart/chart:
+        - "'LEADERSHIP OFFSITE. 1: Kayaks. 2: Campfire. 3: Quantum. 4: [TRUST FALL](https://en.wikipedia.org/wiki/Trust_fall).' "
+        - action: "condition"
+          test: [trustFallDone]
+          state: [true]
+          if: "Number 4 has a big green check next to it. "
+          else: "Nothing is checked off. "
+        - "Under it is a graph that goes up. The axes have no names."
+      chairs/chair: "Everyone else declined the invite. Dolph declined it twice."
+      door: "'QUANTUM LAB. DO NOT LOOK.' Somebody added 'seriously' in pencil."
     actions:
       talk:
         default:
-          action: "random"
-          choices:
-            - "\"You need to put a page back online? APPROVED!\" says Jim. \"I don't know what that means, but I LOVE the energy. There's a button for
-               that in my office. I had it made big.\""
-            - "\"I didn't ASK anyone before I bought the quantum servers,\" says Jim, very proud. \"That's called leadership. A man at a conference
-               had a slide.\""
-            - "\"Is the lost page quantum?\" asks Jim. You say that it's a web page. \"So that's a yes,\" says Jim, and he writes it down."
-            - "\"People keep QUITTING,\" says Jim. \"I think it's the font on our mission statement.\" You think about the pile of letters
-               in his office. You say nothing."
-            - "\"We're very agile here,\" says Jim. He slips on the ice."
-      catch:
-        default: "You catch Jim. He opens his eyes. \"This,\" he says, \"is the best quarter we've ever had.\""
+          action: "condition"
+          test: [metJim]
+          state: [false]
+          if:
+            - "\"Are you here for the retreat?\" asks Jim. You aren't. \"They told me that we have an OFFSITE,\" he says. \"So I came to the offsite. There is no
+               lake. There is no campfire. It's a freezer with COMPUTERS in it.\" He looks at the flipchart, and then at you. \"Could we at least do the
+               TRUST FALL?\""
+            - action: "setTrue"
+              state: "metJim"
+          else:
+            action: "random"
+            choices:
+              - "\"You need to put a page back online? APPROVED!\" says Jim. \"I don't know what that means, but I LOVE the energy. There's a button for
+                 that in my office. I had it made big.\""
+              - "\"I didn't ASK anyone before I bought the quantum servers,\" says Jim, very proud. \"That's called leadership. A man at a conference
+                 had a slide.\""
+              - "\"The quantum servers are right through that door,\" says Jim. You ask what they do. \"QUANTUM,\" says Jim. You ask again. He says it louder."
+              - "\"People keep QUITTING,\" says Jim. \"I think it's the font on our mission statement.\" You think about the pile of letters
+                 in his office. You say nothing."
+              - "\"I asked the front desk about the kayaks,\" says Jim. \"They both said no.\""
+              - "\"We could still do the TRUST FALL,\" says Jim. \"No pressure. It's only the one thing I was looking forward to.\""
+      trust/catch/yes/ok/sure/do:
+        default:
+          - "\"Really?\" says Jim. He gets up, turns around, closes his eyes, and falls. You catch him. He weighs about as much as a parka full of
+             slides. \"THIS,\" he says, looking up at you, \"is what an offsite is FOR.\" He draws a big green check on the flipchart."
+          - action: "setTrue"
+            state: "trustFallDone"
+      no/refuse/decline:
+        default: "\"No problem,\" says Jim. \"Let's circle back.\" He looks at the twelve empty chairs."
+      fall:
+        default: "You turn around, close your eyes and fall. Jim is looking at a slide."
 
 # coldHall
   coldHall:
@@ -1783,7 +2177,12 @@ places:
           test: [{item: parka}]
           state: [true]
           if: "The parka is worth every bit of its corporate slogan. "
-          else: "Your teeth chatter in binary. "
+          else:
+            action: "condition"
+            test: [hadTea]
+            state: [true]
+            if: "The tea keeps you warm, and faintly British. "
+            else: "Your teeth chatter in binary. "
         - "Three SIGNS hang from the ceiling. COLD AISLE is to the west, HOT AISLE is to the east, and OPERATIONS is to the south.
            The lobby is to the north. A TICKET machine stands by the door."
       signs/sign/cold/hot/aisle/operations: "West: COLD AISLE. East: HOT AISLE. South: OPERATIONS."
@@ -1799,39 +2198,58 @@ places:
     directions:
       north:
         place: coldHall
-      south:
-        place: quantumLab
     look:
       default: "You are in the operations room. Nobody is here. A MONITOR glows on a desk, and there are two notes stuck to it: a yellow POST-IT and
-                a PINK one. The hall is to the north. There is a door to the south with a yellow triangle on it."
+                a PINK one. The hall is to the north."
       monitor/desk/screen: "It shows a screensaver of pipes. The two notes are stuck to it: the yellow POST-IT and the PINK one."
       yellow/post-it/postit/note/notes: "'LOST PAGES ARE IN RACK 404.' Somebody added a line below it: 'good luck finding it lol'."
       pink: "'Password for everything: *******'. You can only see stars. The person who wrote it
              [saw something else](https://knowyourmeme.com/memes/hunter2)."
-      door/triangle: "The triangle says 'QUANTUM LAB. DO NOT LOOK.'"
 
 # quantumLab
   quantumLab:
     name: "the quantum lab"
+    hint: "Nothing here helps you. It's not clear that anything here helps anybody. The way out is WEST."
     directions:
-      north:
-        place: operations
+      west:
+        place: meetingRoom
     look:
-      default: "You are in the quantum lab. The light is both on and off, until you look at it. Now it's on. There is a humming MACHINE, a
-                WHITEBOARD, and a closed BOX on a table. The box purrs. Or it doesn't. The way out is north."
-      machine/server: "This is one of the experimental quantum servers. The price tag is still on it, and so is the slide from the conference.
-                       The manual says: 'Nothing is decided until somebody [LOOKS](https://en.wikipedia.org/wiki/Observer_effect_(physics)).'"
+      default:
+        - "You are in the quantum lab. In the middle of the room hangs Jim's quantum SERVER: a golden chandelier of pipes, tubes and wires, inside a glass
+           tank, inside a bigger glass tank. Next to it is a CONSOLE the size of a church organ. There is a WHITEBOARD on the wall. "
+        - action: "random"
+          choices:
+            - "A real CAT sits on top of the server and watches you. "
+            - "A real CAT is asleep on the console. Its tail is on the biggest switch. "
+            - "You could swear that there was a CAT here a second ago. "
+            - "There is no cat here. Something purrs. "
+        - "The way out is west."
+      server/servers/machine/chandelier/tank: "This is what Jim paid for. It hums, it steams, and it blinks in colors that don't have names yet. The price tag is still on
+                                               it, and so is the slide from the conference. Nobody has ever found out what it's for. The manual has one page: 'Nothing is
+                                               decided until somebody [LOOKS](https://en.wikipedia.org/wiki/Observer_effect_(physics)).'"
+      console/screen/organ/switches/switch/monitor: "It has four hundred switches, and none of them have a label. The only thing on the screen is a
+                                                     [cat with the body of a pastry](https://knowyourmeme.com/memes/nyan-cat). It flies through space and pulls a
+                                                     [rainbow](https://www.youtube.com/watch?v=QH2-TGUlwu4) behind it. A counter says that it has been flying for nine
+                                                     days. This seems to be all that the servers do."
+      cat/nyan/rainbow:
+        action: "random"
+        choices:
+          - "It's a real cat: gray, fat and not impressed. You blink, and it's gone."
+          - "There is no cat. There is a warm spot in the shape of a cat."
+          - "The cat is behind you. It has [always](https://en.wikipedia.org/wiki/Schr%C3%B6dinger%27s_cat) been behind you."
+          - "There is one cat on the screen, and one cat in front of the screen. They look at each other. Then there is one cat less."
       whiteboard/board: "'1. Nothing is decided until somebody looks. 2. Nobody here ever looks. 3. So nothing is ever decided.
                          4. This was also true before the quantum servers. - Dolph'"
-      box/table: "The label says '[PING](https://en.wikipedia.org/wiki/Schr%C3%B6dinger%27s_cat). DO NOT OPEN. (Or do. It's 50/50.)'"
     actions:
-      open/use:
-        box:
+      use/flip/turn/type/pull:
+        console/switch/switches/server/servers/machine/organ/lever/key: &useQuantumServer
           action: "random"
           choices:
-            - "You open the box. There is a CAT in it, and it's asleep. You close the box. Now it's everything again."
-            - "You open the box. There is a CAT in it, and it's wide awake, and it's furious. You close the box."
-            - "You open the box. It's empty. Something purrs behind you."
+            - "You flip a switch. The server thinks about it, very loudly, and prints one line: 'YES AND NO.'"
+            - "You flip a switch. The lights go dim in the whole building. The screen says 'DONE'. It doesn't say what."
+            - "You flip a switch. The cat on the screen flies a little faster."
+            - "You flip a switch. Somewhere, a sock disappears from a dryer. You flip it back. It's a different sock."
+        default: *useQuantumServer
       pet:
         default: "You pet the cat, in at least one of the possible worlds."
 
@@ -1881,7 +2299,7 @@ places:
       418/teapot/tea/pot:
         - "Rack 418 has its own cooling, its own power, and one small porcelain TEAPOT, short and stout. The plaque says: 'I'M A TEAPOT. I CAN'T BREW
            COFFEE. PLEASE STOP ASKING.' It's a [real error code](https://en.wikipedia.org/wiki/Hyper_Text_Coffee_Pot_Control_Protocol). A few
-           engineers wrote it as a joke in 1998, and nobody has ever had the heart to delete it. "
+           engineers wrote it as a joke in 1998, and nobody has ever had the heart to delete it. You could BREW some tea, though. "
         - action: "condition"
           test: [teapotMoved]
           state: [true]
@@ -1908,8 +2326,14 @@ places:
               points: 40
       take:
         teapot/pot/418: *moveTeapot
-      brew:
-        default: "\"I'm a teapot,\" says the teapot. So you do have to have this conversation."
+      brew/make/pour/drink:
+        coffee: "\"I'm a TEAPOT,\" says the teapot. The whole rack blinks red. You say sorry to it, and you mean it."
+        default: &brewTea
+          - "You brew a cup of tea. It's perfect. Nobody in the history of this building has ever asked the teapot for tea. You drink it right there, and it's warm
+             all the way down. The teapot looks proud."
+          - action: "setTrue"
+            state: "hadTea"
+        anyWords: *brewTea
 
 # coldAisleFive
   coldAisleFive:
@@ -1921,7 +2345,7 @@ places:
       default: "You are at the end of the COLD AISLE, and it's surprisingly warm. Rack 500 is on FIRE. A small DOG in a hat sits next to it with a cup
                 of coffee. Racks 502 and 503 stand as far away from it as they can. The way back is east."
       500/fire: "Rack 500 is on fire. The sign says 'INTERNAL ERROR', and that is all anybody will tell you."
-      dog/hat/coffee: "\"[This is fine](https://en.wikipedia.org/wiki/This_Is_Fine),\" says the dog."
+      dog/hat/coffee: "\"[This is fine](https://knowyourmeme.com/memes/this-is-fine),\" says the dog."
       502: "Rack 502 is a bad gateway. It opens to a brick wall."
       503: "Rack 503 has a sign: 'BACK IN FIVE MINUTES'. There are icicles on the sign."
       rack/racks: "You can LOOK at them by number: 500, 502 or 503."
@@ -2109,12 +2533,14 @@ places:
         - action: "setTrue"
           state: "readMail"
       logs/log: &terminalLogs
-        - "09:00 Quantum servers plugged in.
-           <br>09:01 Everything is fine.
-           <br>09:01 Everything is also not fine.
-           <br>09:04 Door magnet is ON. (Reminder from Facilities: the magnet only holds while the POWER is on. Please stop leaning on the big SWITCH.)
-           <br>09:12 One visitor arrived through the tubes. Gave them a lanyard.
-           <br>09:13 [This incident will be reported.](https://xkcd.com/838/)"
+        - "DAY 1, 09:00 Quantum servers plugged in.
+           <br>DAY 1, 09:01 Everything is fine.
+           <br>DAY 1, 09:01 Everything is also not fine.
+           <br>DAY 1, 09:04 Door magnet is ON. (Reminder from Facilities: the magnet only holds while the POWER is on. Please stop leaning on the big SWITCH.)
+           <br>DAY 1, 11:30 Jim left for an 'offsite'. He took a kayak paddle.
+           <br>DAY 8, 17:01 Dolph quit. This is the fourth time.
+           <br>DAY 9, {visitorTime} One visitor arrived through the tubes. Gave them a lanyard.
+           <br>DAY 9, {reportTime} [This incident will be reported.](https://xkcd.com/838/)"
         - action: "setTrue"
           state: "readLogs"
       status: &terminalStatus
@@ -2156,36 +2582,41 @@ places:
     name: "Jim's office"
     hint:
       action: "condition"
-      test: [gameWon]
-      state: [true]
-      if: "You won! You can walk around, or RESTART and try for a perfect 404."
+      test: [identityStolen, driveLoaded, powerOn, gameWon]
+      state: [true, true, true, false]
+      if: "The prince used your certificate to open a casino. REVOKE it, and the page is yours again."
       else:
         action: "condition"
-        test: [powerOn]
-        state: [false]
-        if: "The dashboard needs power. There's a big SWITCH in the server room where you started."
+        test: [gameWon]
+        state: [true]
+        if: "You won! You can walk around, or RESTART and try for a perfect 404."
         else:
           action: "condition"
-          test: [advertsRunning]
-          state: [true]
-          if: "Quick, DELETE the ADVERTS!"
+          test: [powerOn]
+          state: [false]
+          if: "The dashboard needs power. There's a big SWITCH in the server room where you started."
           else:
             action: "condition"
-            test: [advertsLive]
+            test: [advertsRunning]
             state: [true]
-            if: "DELETE the ADVERTS, and then press the BUTTON."
+            if: "Quick, DELETE the ADVERTS!"
             else:
               action: "condition"
-              test: [drivePluggedIn]
+              test: [advertsLive]
               state: [true]
-              if: "Press the BUTTON. You've earned it."
+              if: "DELETE the ADVERTS, and then press the BUTTON."
               else:
                 action: "condition"
-                test: [driveLoaded]
+                test: [drivePluggedIn]
                 state: [true]
-                if: "INSERT the USB drive. If it doesn't fit, FLIP it. Don't give up."
-                else: "You can't fix anything here yet. The page is in the offsite backup, on the other side of the woods. That USB drive looks
-                       useful, though."
+                if: "Press the BUTTON. You've earned it."
+                else:
+                  action: "condition"
+                  test: [driveLoaded]
+                  state: [true]
+                  if: "INSERT the USB drive. If it doesn't fit, FLIP it. Don't give up."
+                  else: "You can't fix anything here yet. The page is in the offsite backup, on the other side of the woods. That USB drive looks
+                         useful, though."
     states:
       triedOnce: false
       triedTwice: false
@@ -2197,6 +2628,12 @@ places:
     directions:
       south:
         place: officeHallwayEast
+    onEnter:
+      action: "condition"
+      test: [identityStolen, driveLoaded, powerOn, gameWon]
+      state: [true, true, true, false]
+      if: "<br>Wait. The dashboard already says 'ONLINE', and you haven't done anything yet. You look closer. The page is back, but now it's an online CASINO, and it has
+           YOUR name on it. The prince has been busy with your certificate. You could REVOKE it."
     onTurn:
       action: "condition"
       test: [advertsRunning]
@@ -2229,50 +2666,66 @@ places:
           state: [true]
           if:
             action: "condition"
-            test: [gameWon]
-            state: [true]
-            if: "It says '200 OK'. "
+            test: [identityStolen, driveLoaded, powerOn, gameWon]
+            state: [true, true, true, false]
+            if: "It says 'ONLINE', and it plays a happy little song. "
             else:
               action: "condition"
-              test: [drivePluggedIn]
+              test: [gameWon]
               state: [true]
-              if: "It says 'BACKUP FOUND'. "
-              else: "It says 'NO BACKUP FOUND'. "
+              if: "It says '200 OK'. "
+              else:
+                action: "condition"
+                test: [drivePluggedIn]
+                state: [true]
+                if: "It says 'BACKUP FOUND'. "
+                else: "It says 'NO BACKUP FOUND'. "
           else: "It's dark, because somebody turned off the power. "
         - "The door is to the south."
       dashboard/wall/screen:
         action: "condition"
-        test: [powerOn]
-        state: [true]
-        if:
-          - "It has forty graphs, and all of them go up. None of them say what they measure. In the middle is a USB slot, a big BUTTON that says 'GO LIVE', and one
-             line of text: "
-          - action: "condition"
-            test: [gameWon]
-            state: [true]
-            if: "'200 OK'."
-            else:
-              action: "condition"
-              test: [advertsRunning]
+        test: [identityStolen, driveLoaded, powerOn, gameWon]
+        state: [true, true, true, false]
+        if: "The page is already ONLINE. It has flashing lights, three spinning wheels, and a big gold sign: 'THE PRINCE'S PALACE. ONLINE CASINO. PAYS OUT IN GIFT CARDS ONLY.' At the bottom it says 'THIS SITE IS SAFE', next to a certificate with YOUR name on it. You could REVOKE it."
+        else:
+          action: "condition"
+          test: [powerOn]
+          state: [true]
+          if:
+            - "It has forty graphs, and all of them go up. None of them say what they measure. In the middle is a USB slot, a big BUTTON that says 'GO LIVE', and one
+               line of text: "
+            - action: "condition"
+              test: [gameWon]
               state: [true]
-              if: "'1 PAGE AND 212 ADVERTS FOUND. PUBLISHING AUTOMATICALLY.'"
+              if: "'200 OK'."
               else:
                 action: "condition"
-                test: [advertsLive]
+                test: [advertsRunning]
                 state: [true]
-                if: "'212 ADVERTS ONLINE. 1 PAGE SOMEWHERE UNDER THEM.'"
+                if: "'1 PAGE AND 429 ADVERTS FOUND. PUBLISHING AUTOMATICALLY.'"
                 else:
                   action: "condition"
-                  test: [drivePluggedIn]
+                  test: [advertsLive]
                   state: [true]
-                  if: "'BACKUP FOUND. PRESS THE BUTTON.'"
-                  else: "'NO BACKUP FOUND. PLEASE INSERT USB.'"
-        else: "It's dark. It needs power. That's a problem for whoever turned off the power."
+                  if: "'429 ADVERTS ONLINE. 1 PAGE SOMEWHERE UNDER THEM.'"
+                  else:
+                    action: "condition"
+                    test: [drivePluggedIn]
+                    state: [true]
+                    if: "'BACKUP FOUND. PRESS THE BUTTON.'"
+                    else: "'NO BACKUP FOUND. PLEASE INSERT USB.'"
+          else: "It's dark. It needs power. That's a problem for whoever turned off the power."
       button: "It's red, and as big as a dinner plate. It says 'GO LIVE'. Jim had it built so that he never has to type anything."
       letters/letter/desk/pile: "Resignation letters. There are eleven of them. Dolph wrote four, and each one is shorter than the last. The newest one just says 'Jim. No.'"
       swag/box: "Stress balls, socks, and a t-shirt that says 'ASK ME ABOUT QUANTUM'. Please don't."
       poster: "It shows an eagle on a laptop. It says: '[LEVERAGE](https://en.wikipedia.org/wiki/Buzzword_bingo).'"
       phone: "It's a red phone with one button. The button says 'JIM'."
+      casino/wheels/prince/website/page:
+        action: "condition"
+        test: [identityStolen, driveLoaded, powerOn, gameWon]
+        state: [true, true, true, false]
+        if: "It's the worst website you've ever seen, and it's making a lot of money. You could REVOKE the certificate that keeps it online."
+        else: "There is nothing like that on the dashboard."
       adverts/advert/ads/ad:
         action: "condition"
         test: [advertsRunning, advertsLive]
@@ -2283,69 +2736,87 @@ places:
       insert/flip/turn/try/put:
         usb/drive: &plugInDrive
           action: "condition"
-          test: [powerOn]
-          state: [false]
-          if: "The dashboard is dark. It needs power first. There's a big SWITCH in the server room."
+          test: [identityStolen, driveLoaded, powerOn, gameWon]
+          state: [true, true, true, false]
+          if: "The USB slot is busy. It's taking coins. You have to REVOKE the certificate first."
           else:
             action: "condition"
-            test: [drivePluggedIn]
-            state: [true]
-            if: "It's already in. Don't touch it. Don't even breathe on it."
+            test: [powerOn]
+            state: [false]
+            if: "The dashboard is dark. It needs power first. There's a big SWITCH in the server room."
             else:
               action: "condition"
-              test: [{item: usb}]
-              state: [false]
-              if: "You don't have a USB drive."
+              test: [drivePluggedIn]
+              state: [true]
+              if: "It's already in. Don't touch it. Don't even breathe on it."
               else:
                 action: "condition"
-                test: [driveLoaded]
+                test: [{item: usb}]
                 state: [false]
-                if: "The dashboard looks at your USB drive and says 'THIS IS EMPTY'. You need the lost page first. It's in the offsite backup."
+                if: "You don't have a USB drive."
                 else:
                   action: "condition"
-                  test: [triedTwice]
-                  state: [true]
-                  if:
-                    - "You flip it back to the way it was in the first place. It [fits](https://en.wikipedia.org/wiki/USB_hardware). Of course it does. A USB plug is always the
-                       wrong way around until somebody looks at it."
-                    - action: "setTrue"
-                      state: "drivePluggedIn"
-                    - action: "moveItem"
-                      item: *usbDrive
-                      to: nowhere
-                    - action: "achievement"
-                      description: "Third Time Lucky"
-                      points: 20
-                    - action: "condition"
-                      test: [driveTampered]
-                      state: [true]
-                      if:
-                        - "<br>1 PAGE FOUND. 212 ADVERTS FOUND. Wait. That man at the door. He put ADVERTS on it! The dashboard starts to publish all by itself. DELETE them, quick!"
-                        - action: "setTrue"
-                          state: "advertsRunning"
-                        - action: "startCount"
-                      else: "<br>BACKUP FOUND, says the dashboard. The big BUTTON starts to glow."
+                  test: [driveLoaded]
+                  state: [false]
+                  if: "The dashboard looks at your USB drive and says 'THIS IS EMPTY'. You need the lost page first. It's in the offsite backup."
                   else:
                     action: "condition"
-                    test: [triedOnce]
+                    test: [triedTwice]
                     state: [true]
                     if:
-                      - "You flip the USB drive over. It still doesn't fit. That's impossible. There are only two sides. You could FLIP it again."
+                      - "You flip it back to the way it was in the first place. It [fits](https://www.smbc-comics.com/comic/2011-10-04). Of course it does. A USB plug is always the
+                         wrong way around until somebody looks at it."
                       - action: "setTrue"
-                        state: "triedTwice"
+                        state: "drivePluggedIn"
+                      - action: "moveItem"
+                        item: *usbDrive
+                        to: nowhere
+                      - action: "achievement"
+                        description: "Third Time Lucky"
+                        points: 20
+                      - action: "condition"
+                        test: [driveTampered]
+                        state: [true]
+                        if:
+                          - "<br>1 PAGE FOUND. 429 ADVERTS FOUND. Wait. That man at the door. He put ADVERTS on it! The dashboard starts to publish all by itself. DELETE them, quick!"
+                          - action: "setTrue"
+                            state: "advertsRunning"
+                          - action: "startCount"
+                        else: "<br>BACKUP FOUND, says the dashboard. The big BUTTON starts to glow."
                     else:
-                      - "The USB drive doesn't fit. It must be the wrong way around. You could FLIP it."
-                      - action: "setTrue"
-                        state: "triedOnce"
+                      action: "condition"
+                      test: [triedOnce]
+                      state: [true]
+                      if:
+                        - "You flip the USB drive over. It still doesn't fit. That's impossible. There are only two sides. You could FLIP it again."
+                        - action: "setTrue"
+                          state: "triedTwice"
+                      else:
+                        - "The USB drive doesn't fit. It must be the wrong way around. You could FLIP it."
+                        - action: "setTrue"
+                          state: "triedOnce"
         default: *plugInDrive
+      revoke/report:
+        default: &revokeCertificate
+          action: "condition"
+          test: [identityStolen, driveLoaded, powerOn, gameWon]
+          state: [true, true, true, false]
+          if:
+            - "You [REVOKE](https://en.wikipedia.org/wiki/Certificate_revocation) the certificate. The dashboard wants a reason. You can choose between 'LOST KEY', 'CHANGED MY
+               MIND' and 'PRINCE'. You choose PRINCE. The wheels stop, the gold sign goes dark, and somewhere in the woods a crown falls into a pond. The dashboard is
+               yours again. Now it needs the real page."
+            - action: "setFalse"
+              state: "identityStolen"
+          else: "There is nothing to revoke here."
       delete/remove/clear/block/close/stop:
+        casino/website/prince/certificate/wheels: *revokeCertificate
         adverts/advert/ads/ad:
           action: "condition"
           test: [advertsRunning, advertsLive]
           state: [false, false]
           if: "There are no adverts here. Enjoy it."
           else:
-            - "You delete the adverts. All 212 of them. One of them asks if you're sure, and you have never been so sure. Only the page is left. The big BUTTON starts to glow."
+            - "You delete the adverts. All 429 of them, which is officially [too many](https://http.cat/429). One of them asks if you're sure, and you have never been so sure. Only the page is left. The big BUTTON starts to glow."
             - action: "setFalse"
               state: "advertsRunning"
             - action: "setFalse"
@@ -2357,51 +2828,62 @@ places:
         usb/drive: *plugInDrive
         dashboard/button:
           action: "condition"
-          test: [powerOn]
-          state: [false]
-          if: "You press the button. It makes a sad plastic sound. There is no power."
+          test: [identityStolen, driveLoaded, powerOn, gameWon]
+          state: [true, true, true, false]
+          if: 
+            action: "random"
+            choices:
+              - "You press the button, and the three wheels spin. Lemon. Lemon. Prince. You lose a gift card that you never had. You should REVOKE that certificate."
+              - "You press the button, and the three wheels spin. Prince. Prince. Mattress. So close! You should REVOKE that certificate."
+              - "You press the button. The phone rings. \"I just won a GIFT CARD!\" yells Jim. \"This new website is the best thing we've ever done!\" You should REVOKE
+                 that certificate."
           else:
             action: "condition"
-            test: [gameWon]
-            state: [true]
-            if: "You press it again. Still 200. Still OK. You could do this all day."
+            test: [powerOn]
+            state: [false]
+            if: "You press the button. It makes a sad plastic sound. There is no power."
             else:
               action: "condition"
-              test: [advertsRunning, advertsLive]
-              state: [false, false]
-              if:
+              test: [gameWon]
+              state: [true]
+              if: "You press it again. Still 200. Still OK. You could do this all day."
+              else:
                 action: "condition"
-                test: [drivePluggedIn]
-                state: [false]
-                if: "You press the button. 'NO BACKUP FOUND', says the dashboard, in the voice of somebody who has been let down before."
-                else:
-                  - "You press the button. For one long second, the page is online and offline at the same time. Then you look.
-                     <br><br>200 OK
-                     <br><br>The page is back. Somewhere out there, a person who was looking for it finds it, and they will never know that you exist. In the window of the data center,
-                     the sign finally gets its number. It Has Been 0 Days Since an Incident.
-                     <br><br>The phone rings. \"I knew the quantum servers would work out,\" says Jim."
-                  - action: "setTrue"
-                    state: "gameWon"
-                  - action: "condition"
-                    test: [advertsWentLive]
-                    state: [false]
-                    if:
-                      action: "achievement"
-                      description: "End to End"
-                      points: 30
-                  - action: "achievement"
-                    description: "200 OK"
-                    points: 40
-                  - action: "condition"
-                    test: [{score: 404}]
-                    state: [true]
-                    if: "<br>404 points out of 404. PERFECT SCORE FOUND."
-                    else: "<br>A perfect score is 404. It's out there somewhere. It just could not be found."
-                  - "<br><br>You get a cookie. A real one this time. Thank you for playing!
-                     <br><br>[Take the tube home to ivaylogetov.com](https://ivaylogetov.com)"
-                  - action: "emitEvent"
-                    detail: "win"
-              else: "The button is hidden under adverts. DELETE them first."
+                test: [advertsRunning, advertsLive]
+                state: [false, false]
+                if:
+                  action: "condition"
+                  test: [drivePluggedIn]
+                  state: [false]
+                  if: "You press the button. 'NO BACKUP FOUND', says the dashboard, in the voice of somebody who has been let down before."
+                  else:
+                    - "You press the button. For one long second, the page is online and offline at the same time. Then you look.
+                       <br><br>200 OK
+                       <br><br>The page is back. Somewhere out there, a person who was looking for it finds it, and they will never know that you exist. In the window of the data center,
+                       the sign finally gets its number. It Has Been 0 Days Since an Incident.
+                       <br><br>The phone rings. \"I knew the quantum servers would work out,\" says Jim."
+                    - action: "setTrue"
+                      state: "gameWon"
+                    - action: "condition"
+                      test: [advertsWentLive]
+                      state: [false]
+                      if:
+                        action: "achievement"
+                        description: "End to End"
+                        points: 30
+                    - action: "achievement"
+                      description: "200 OK"
+                      points: 40
+                    - action: "condition"
+                      test: [{score: 404}]
+                      state: [true]
+                      if: "<br>404 points out of 404. PERFECT SCORE FOUND."
+                      else: "<br>A perfect score is 404. It's out there somewhere. It just could not be found."
+                    - "<br><br>You get a cookie. A real one this time. Thank you for playing!
+                       <br><br>[Take the tube home to ivaylogetov.com](https://ivaylogetov.com)"
+                    - action: "emitEvent"
+                      detail: "win"
+                else: "The button is hidden under adverts. DELETE them first."
       take:
         letters/letter: "Dolph would want Jim to read them. Somebody should."
         swag/box/socks: "You take a pair of socks, feel ashamed, and put them back."
