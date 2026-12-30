@@ -338,15 +338,18 @@ test("touching a pop-up flower blocks the way until three are closed", () => {
   assert.match(game.sayAll("s", "w"), /CLOSE the flowers first[^]*CLOSE the flowers first/);
   game.sayAll("close flower", "close flower");
   assert.match(game.say("close it"), /see the paths again/);
-  assert.match(game.say("s"), /same railroad/);
+  assert.match(game.say("s"), /paths from the woods combine/);
 });
 
 test("every path through the woods leads to the railroad", () => {
   for (const start of ["deepWoods", "ghostTown", "popupThicket"]) {
     const game = startGame((gameData) => { gameData.start = start; });
-    assert.match(game.say("s"), /same railroad/);
+    assert.match(game.say("s"), /paths from the woods combine/);
     for (const direction of ["e", "west", "up"]) {
-      assert.match(game.say(direction), /voice|dragon/, direction);
+      assert.match(game.say(direction), /man behind the screen|dragon/, direction);
+    }
+    for (const command of ["talk", "talk man", "talk to the dm"]) {
+      assert.match(game.say(command), /not being railroaded/, command);
     }
     assert.match(game.say("s"), /crooked tower/);
   }

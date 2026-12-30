@@ -1710,7 +1710,7 @@ places:
 # plotRailroad, where all the paths through the woods meet again
   plotRailroad:
     name: "the plot railroad"
-    hint: "The wizard's tower is SOUTH. The Dungeon Master worked on it all weekend."
+    hint: "The wizard's tower is SOUTH. The man behind the screen worked on it all weekend."
     directions:
       north:
         place: deepWoods
@@ -1720,35 +1720,36 @@ places:
         place: popupThicket
       south:
         place: wizardTower
-      east: &leaveTheRails
+      east: &leaveThePlot
         action: "random"
         choices:
-          - "\"Are you SURE that you want to do that?\" asks a voice behind the cardboard screen. You hear dice. You are back on the tracks."
-          - "You roll a natural 20. \"The hedge needs a 21,\" says the voice behind the screen."
-          - "\"You can do ANYTHING you want,\" says the voice behind the screen. \"But there is a very nice tower to the SOUTH.\""
+          - "\"Are you SURE that you want to do that?\" asks the man behind the screen. You hear dice. You are back on the path."
+          - "You roll a natural 20. \"The hedge needs a 21,\" says the man behind the screen."
+          - "\"You can do ANYTHING you want,\" says the man behind the screen. \"But there is a very nice tower to the SOUTH.\""
+          - "\"What do you do?\" asks the man behind the screen. You think about it. \"You go SOUTH?\" he says. \"Great idea.\""
           - "A dragon lands in your way. It's much too big for you. It points SOUTH with one claw, and it looks a bit sorry about it."
-      west: *leaveTheRails
-      southeast: *leaveTheRails
-      southwest: *leaveTheRails
-      up: *leaveTheRails
-      down: *leaveTheRails
+      west: *leaveThePlot
+      southeast: *leaveThePlot
+      southwest: *leaveThePlot
+      up: *leaveThePlot
+      down: *leaveThePlot
     look:
-      default: "All the paths from the woods end here, on the same railroad TRACKS. They go straight south to a crooked TOWER, and a tall HEDGE on each side
-                makes sure that you do, too. A cardboard SCREEN stands next to the tracks. There is a SIGN in front of it. Behind you, paths
-                lead to the deep woods (north), a ghost town (northwest) and a thicket (northeast)."
-      sign: "'YOU ARE NOT BEING [RAILROADED](https://www.shamusyoung.com/twentysidedtale/?p=612). YOU JUST HAPPEN TO WANT TO SEE THE TOWER. - THE DUNGEON MASTER'"
-      tracks/track/rails/railroad: "There are no switches and no other stations. It's the only railroad that you can't get off, because of the story."
+      default: "All the paths from the woods combine here. They continue south to a crooked TOWER, and a tall HEDGE on each side makes sure that
+                you do, too. A MAN in a [funny costume](https://dungeons.fandom.com/wiki/Dungeon_Master_(character)) sits at a table behind a
+                cardboard SCREEN. Behind you, paths lead to the deep woods (north), a ghost town (northwest) and a thicket (northeast)."
+      man/dm/master/costume/robe: "He is small and old, and he wears a long red robe. He has the smile of a man who knows what happens next. You could TALK to him."
+      screen/table/notes/dice: "It's a [DM screen](https://en.wikipedia.org/wiki/Gamemaster%27s_screen): four cardboard panels, side by side. Your side has a
+                                painting of a dragon. His side is full of tables, rules and sticky notes, and he rolls his dice behind it, so that you can't
+                                see them. You can read one of the notes: 'WHAT IF THEY DON'T GO TO THE TOWER?' The rest of it is empty."
       hedge: "It looks like somebody drew it in a hurry, about when you said 'I go east'."
-      screen/master/dm/dungeon: "Somebody sits behind it with a lot of notes. You see the title of one page: 'WHAT IF THEY DON'T GO TO THE TOWER'. The rest of
-                                 the page is empty."
       tower: "It has a lot more detail than everything else around here."
     actions:
       talk:
-        default: "\"What do you do?\" asks the voice behind the screen. You think about it. \"You go SOUTH?\" it says. \"Great idea.\""
+        default: "\"You are not being [railroaded](https://www.shamusyoung.com/twentysidedtale/?p=612),\" says the man. \"You just happen to want to see the tower.\""
       roll:
-        default: "You roll a natural 1. You trip over the tracks, toward the SOUTH."
+        default: "You roll a natural 1. You trip over your own feet, toward the SOUTH."
       jump/climb/cut/leave/escape:
-        default: *leaveTheRails
+        default: *leaveThePlot
 
 # wizardTower
   wizardTower:
@@ -1788,10 +1789,10 @@ places:
           test: [driverInstalled]
           state: [true]
           if: "The WIZARD is asleep on a pile of manuals. A golf CART waits on the road to the south, and DRIVER sits at the
-               wheel. The railroad tracks are to the north."
+               wheel. The path back is to the north."
           else: "A WIZARD in a blue robe stands behind a gray box with a button on it. \"Welcome to the Driver Setup Wizard!\" he
                  says. \"I will guide you through the installation of your driver. Say NEXT to continue.\" A long, long
-                 road leads south. The railroad tracks are to the north."
+                 road leads south. The path back is to the north."
       wizard: "A certified [setup wizard](https://en.wikipedia.org/wiki/Wizard_(software)). He recommends that you close all other
                wizards before you continue."
       driver: &driverLook
