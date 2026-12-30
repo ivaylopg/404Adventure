@@ -59,7 +59,10 @@ function startGame(prepare = () => {}) {
   window.window = window;
   vm.createContext(window);
   vm.runInContext(scripts, window);
-  prepare(window.gameData);
+  // the clock of the game, which is separate from the clock of the tests
+  const setClock = (hours, minutes) => vm.runInContext(
+    `Date.prototype.getHours = () => ${hours}; Date.prototype.getMinutes = () => ${minutes};`, window);
+  prepare(window.gameData, setClock);
   vm.runInContext("var game = new Game(gameData);", window);
 
   // types a command, presses ENTER and returns what was printed
@@ -80,6 +83,11 @@ function startGame(prepare = () => {}) {
     save: () => { say("save"); return saveCode; },
     gameData: window.gameData,
     getProgress: () => window.game.getProgress(),
+    // the addresses of all links that are on the page now
+    linkAddresses: () => {
+      const collect = (node) => [node.href, ...(node.children ?? []).flatMap(collect)];
+      return collect(history).filter((address) => address !== undefined);
+    },
     events,
     container,
     input
@@ -226,11 +234,11 @@ const woods = [
   "s", "s", "take cookie", "w", "e",
   "s", "wait", "wait", "wait", "s",
   "e", "w",
-  "s", "s", "s", "clear cookies", "s", "s"
+  "s", "s", "s", "clear cookies", "s", "s", "s"
 ];
 const wizard = ["next", "next", "no", "next", "ride cart"];
 const coldStorage = [
-  "s", "s", "talk to receptionists", "s",
+  "s", "open door 22", "talk to receptionists", "s",
   "w", "w", "move teapot", "take ice",
   "e", "e", "e", "wait", "wait", "wait",
   "e", "copy", "w", "w", "n", "n", "n", "n"
@@ -273,10 +281,103 @@ test("running out of time costs the bonus, not the game", () => {
 
 test("trolls get bigger when somebody talks to them", () => {
   const game = startGame((gameData) => { gameData.start = "trollBridge"; });
-  game.sayAll("wait", "wait", "feed the troll");
-  assert.match(game.sayAll("wait", "wait"), /IGNORE me/);
-  assert.match(game.say("s"), /The bridge is free/);
+  assert.match(game.sayAll("ignore them", "ignore them"), /IGNORE me/);
+  assert.match(game.say("feed the troll"), /trolls|bigger|more of each/);
+  assert.match(game.sayAll("ignore", "ignore"), /IGNORE me/);
+  assert.match(game.say("ignore"), /The bridge is free/);
+  assert.match(game.say("say hello"), /nobody left/);
   assert.match(game.say("s"), /south side of the bridge/);
+});
+
+test("looking does not count as ignoring, and leaving starts the count again", () => {
+  const game = startGame((gameData) => { gameData.start = "trollBridge"; });
+  assert.doesNotMatch(game.sayAll("look", "look trolls", "i", "hint", "look sign"), /bridge is free/);
+  game.sayAll("ignore", "ignore", "n", "s");
+  assert.doesNotMatch(game.sayAll("ignore", "ignore"), /bridge is free/);
+  assert.match(game.say("ignore"), /bridge is free/);
+});
+
+test("trolls have an answer to everything", () => {
+  const game = startGame((gameData) => { gameData.start = "trollBridge"; });
+  assert.match(game.say("argue about tabs"), /same line/);
+  assert.match(game.say("say sorry"), /ADMIT it/);
+  for (const command of ["talk", "say you are all wrong about cheese", "reply", "argue", "hello", "hit the troll"]) {
+    assert.doesNotMatch(game.say(command), /I don't|What are you trying/, command);
+  }
+});
+
+test("the time in the logs is the time when the game started, also after loading", () => {
+  const first = startGame((gameData, setClock) => setClock(23, 59));
+  assert.match(first.sayAll("use terminal", "logs"), /DAY 9, 23:59 One visitor[^]*DAY 9, 00:00/);
+  const later = startGame((gameData, setClock) => setClock(8, 5));
+  assert.match(later.sayAll("use terminal", "logs"), /DAY 9, 08:05 One visitor/);
+  later.say(`load ${first.save()}`);
+  assert.match(later.say("logs"), /DAY 9, 23:59 One visitor/);
+});
+
+test("the prince opens a casino, and revoking the certificate closes it", () => {
+  const game = startGame((gameData) => {
+    gameData.start = "phishingHole";
+    gameData.inventory.push(certificate, "a USB drive that says QUANTUM READY");
+    gameData.states.driveLoaded = true;
+    gameData.places.phishingHole.directions.up = { place: "smallOffice" };
+  });
+  game.sayAll("give certificate", "fish");
+  assert.match(game.say("up"), /online CASINO/);
+  assert.match(game.say("insert usb"), /slot is busy/);
+  assert.match(game.say("press button"), /REVOKE/);
+  assert.match(game.say("hint"), /REVOKE/);
+  assert.match(game.say("revoke certificate"), /You choose PRINCE/);
+  assert.doesNotMatch(game.say("look"), /ONLINE/);
+  assert.match(game.sayAll(...plugIn, "press button"), /200 OK/);
+});
+
+test("touching a pop-up flower blocks the way until three are closed", () => {
+  const game = startGame((gameData) => { gameData.start = "popupThicket"; });
+  assert.match(game.say("pick a flower"), /counts as a click/);
+  assert.match(game.sayAll("s", "w"), /CLOSE the flowers first[^]*CLOSE the flowers first/);
+  game.sayAll("close flower", "close flower");
+  assert.match(game.say("close it"), /see the paths again/);
+  assert.match(game.say("s"), /only one place left/);
+});
+
+test("every path through the woods leads to the funnel", () => {
+  for (const start of ["deepWoods", "ghostTown", "popupThicket"]) {
+    const game = startGame((gameData) => { gameData.start = start; });
+    assert.match(game.say("s"), /only one place left/);
+    assert.match(game.say("s"), /crooked tower/);
+  }
+});
+
+test("the toolbar stays for the ride, and three tries remove it", () => {
+  const game = startGame((gameData) => { gameData.start = "wizardTower"; });
+  assert.match(game.sayAll("next", "next"), /mutters something very quietly/);
+  assert.match(game.say("ask the wizard what he said"), /allowed to say NO/);
+  game.sayAll("next", "next", "s");
+  assert.match(game.say("i"), /Enchanted Toolbar/);
+  assert.match(Array.from({ length: 60 }, () => game.say("wait")).join(""), /toolbar/i);
+  game.sayAll("remove toolbar", "remove toolbar");
+  assert.match(game.say("i"), /Enchanted Toolbar/);
+  assert.match(game.say("remove toolbar"), /see the sky again/);
+  assert.doesNotMatch(game.say("i"), /Toolbar/);
+});
+
+test("only door 22 leads into cold storage", () => {
+  const game = startGame((gameData) => { gameData.start = "offsiteDoor"; });
+  assert.match(game.say("look card"), /PORT 22/);
+  assert.match(game.sayAll("s", "open door", "use card"), /pick one/);
+  for (const number of [21, 23, 25, 53, 80, 443, 3389, 8080]) {
+    assert.doesNotMatch(game.say(`open door ${number}`), /freezing lobby|don't think/, `door ${number}`);
+  }
+  assert.match(game.say("use card on door 22"), /freezing lobby/);
+  assert.match(game.sayAll("n", "s"), /freezing lobby/);
+});
+
+test("the teapot makes tea and refuses coffee", () => {
+  const game = startGame((gameData) => { gameData.start = "coldAisleFour"; });
+  assert.match(game.say("brew coffee"), /I'm a TEAPOT/);
+  assert.match(game.say("brew some tea"), /cup of tea/);
+  assert.match(game.sayAll("e", "e"), /faintly British/);
 });
 
 test("without a cookie there is no redirect loop", () => {
@@ -300,7 +401,7 @@ test("a lost key card can be found again", () => {
   const game = startGame();
   game.say("drop card");
   game.gameData.places.serverRoom.directions.up = { place: "offsiteDoor" };
-  assert.match(game.sayAll("up", "s"), /You left it in the server room\./);
+  assert.match(game.sayAll("up", "open door 22"), /You left it in the server room\./);
   assert.match(game.say("hint"), /You left it in the server room\./);
 });
 
@@ -352,4 +453,5 @@ test("links become link elements and brackets stay plain text", () => {
   assert.match(printed, /a 'Series of Tubes' after all/);
   assert.match(printed, /Been \[ \] Days/);
   assert.doesNotMatch(printed, /https/);
+  assert.ok(game.linkAddresses().includes("https://en.wikipedia.org/wiki/Series_of_tubes"));
 });
