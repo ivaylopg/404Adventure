@@ -41,6 +41,8 @@ function CrtTerminal(container, sounds) {
     input.setAttribute("enterkeyhint", "send");
     history.setAttribute("role", "log");
 
+    new MutationObserver(removeEmptyLine).observe(input, { childList: true });
+
     // any key or click shows the rest at once, and still does its normal work
     for (const eventName of ["keydown", "pointerdown"]) {
       document.addEventListener(eventName, finishPrinting, true);
@@ -59,6 +61,14 @@ function CrtTerminal(container, sounds) {
       document.body.classList.add("switchingOn");
       showNewResponse();
       setTimeout(() => document.body.classList.remove("switchingOn"), switchOnTime);
+    }
+  }
+
+  // Browsers put a line break into the input when the player deletes all of the
+  // text. That would push the block cursor to the next line.
+  function removeEmptyLine() {
+    if (input.textContent === "" && input.childNodes.length > 0) {
+      input.replaceChildren();
     }
   }
 
