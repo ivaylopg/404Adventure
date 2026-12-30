@@ -28,7 +28,10 @@ Open `example/404.html` in a browser. No server is needed.
 | --- | --- |
 | `source/textgame.js` | the engine |
 | `source/textGame.css` | engine styles (uses native CSS nesting) |
-| `example/` | the story, the page and its styles |
+| `example/gameData.yaml` | the story |
+| `example/404.html`, `404.js`, `customStyles.css` | the page, which looks like an old video terminal |
+| `example/crtTerminal.js` | prints the responses letter by letter, and fades the older ones |
+| `example/terminalSounds.js` | the beeps and the hard drive, made with the Web Audio API |
 
 ## Using the engine
 
@@ -127,5 +130,6 @@ A `test` item is one of these:
 
 * **Engine:** MIT, see `LICENSE`. This covers `source/`, `test/` and
   `createGameData.js`.
-* **Game content:** copyright 2016 Ivaylo Getov. This covers the story and the
-  page in `example/`. The MIT license does not apply to it.
+* **Game content:** copyright 2016-2026 Ivaylo Getov. This covers everything in
+  `example/`: the story, the page, and the look and sounds of the terminal. The
+  MIT license does not apply to it.
