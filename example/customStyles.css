@@ -351,6 +351,32 @@ body {
   }
 }
 
+/* Upright phones also get the strip with the badge. It goes away while the
+   keyboard is open, so that there is more room for the text. */
+@media (max-width: 860px) and (orientation: portrait) and (min-height: 521px) {
+  #monitor {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: 0;
+    border-radius: 20px;
+    background: var(--recess);
+    box-shadow: 0 0 0 2px var(--recess);
+  }
+
+  #screen { box-shadow: none; }
+
+  #chin {
+    display: flex;
+    height: 44px;
+    margin-top: 2px;
+    padding: 0 18px;
+    border-radius: 4px 4px 18px 18px;
+    background: linear-gradient(var(--caseLight), var(--case) 25%, var(--caseShade));
+  }
+
+  #vents { margin-left: 15%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #glass::after, .switchingOn #theGame, #input::after { animation: none; }
   .response, body { transition: none; }
