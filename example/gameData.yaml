@@ -1745,7 +1745,7 @@ places:
       tower: "It has a lot more detail than everything else around here."
     actions:
       talk:
-        default: "\"You are not being [railroaded](https://www.shamusyoung.com/twentysidedtale/?p=612),\" says the man. \"You just happen to want to see the tower.\""
+        default: "\"You are not being [railroaded](https://www.giantitp.com/comics/oots0251.html),\" says the man. \"You just happen to want to see the tower.\""
       roll:
         default: "You roll a natural 1. You trip over your own feet, toward the SOUTH."
       jump/climb/cut/leave/escape:
