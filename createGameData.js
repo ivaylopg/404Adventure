@@ -23,7 +23,7 @@ function walk(node, visit) {
 
 // Names of rooms and states are plain strings in the YAML, so a typo (or a room
 // that has not been written yet) is easy to miss. Returns a list of problems.
-function findProblems({ places, start, states = {}, inventory = [], globalActions = {}, items = {} }) {
+function findProblems({ places, start, states = {}, inventory = [], globalActions = {}, items = {}, onTurn = {}, variables = {} }) {
   const problems = new Set();
   const roomExists = (roomName) => Object.hasOwn(places, roomName);
   if (!roomExists(start)) {
@@ -68,6 +68,17 @@ function findProblems({ places, start, states = {}, inventory = [], globalAction
   }
   checkEntries("globalActions", globalActions, {});
   checkEntries("items", items, {});
+  checkEntries("onTurn", onTurn, {});
+
+  // {place} belongs to locateItem, everything else in curly brackets is a variable
+  walk({ places, globalActions, items, onTurn }, (key, value) => {
+    const placeholders = typeof value === "string" ? value.matchAll(/\{(\w+)\}/g) : [];
+    for (const [, name] of placeholders) {
+      if (name !== "place" && !Object.hasOwn(variables, name)) {
+        problems.add(`a text uses unknown variable "${name}"`);
+      }
+    }
+  });
   return [...problems];
 }
 

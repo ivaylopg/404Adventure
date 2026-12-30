@@ -65,6 +65,8 @@ function Game(gameData, gameContainer) {
       position: gameData.start,
       score: 0,
       moves: 0,
+      // saved with the game, so that it is the same after loading
+      startTime: currentTime(),
       countStart: null,
       inventory: [...(gameData.inventory ?? [])],
       achievements: [],
@@ -170,6 +172,7 @@ function Game(gameData, gameContainer) {
     // give the room a chance to react to every command the player types
     if (internalInput === undefined) {
       interpretAction(currentPlace().onTurn);
+      interpretAction(gameData.onTurn);
     }
   }
 
@@ -246,6 +249,9 @@ function Game(gameData, gameContainer) {
       const onlyHasDefault = Object.keys(targets).every((key) => key === "default");
       if (targetKey !== undefined) {
         interpretAction(targets[targetKey]);
+        return;
+      } else if (targets.anyWords !== undefined && words.length > 0) {
+        interpretAction(targets.anyWords);
         return;
       } else if (targets.default !== undefined && (words.length === 0 || onlyHasDefault)) {
         interpretAction(targets.default);
@@ -381,6 +387,7 @@ function Game(gameData, gameContainer) {
       Object.hasOwn(gameData.places, saved.position) &&
       Number.isFinite(saved.score) &&
       Number.isFinite(saved.moves) &&
+      isMissingOr((time) => /^\d\d:\d\d$/.test(time), saved.startTime) &&
       (saved.countStart === null || Number.isFinite(saved.countStart)) &&
       Array.isArray(saved.inventory) && saved.inventory.every((item) => typeof item === "string") &&
       Array.isArray(saved.achievements) &&
@@ -424,6 +431,44 @@ function Game(gameData, gameContainer) {
     state = loadedState;
     clearHistory();
     processInput("look");
+  }
+
+  /////////////////////////
+  // Live values in texts
+
+  // the local time as "HH:MM"
+  function currentTime() {
+    const now = new Date();
+    return formatTime(now.getHours() * 60 + now.getMinutes());
+  }
+
+  function formatTime(minutesSinceMidnight) {
+    const minutesPerDay = 24 * 60;
+    const minutes = ((minutesSinceMidnight % minutesPerDay) + minutesPerDay) % minutesPerDay;
+    return [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, "0")).join(":");
+  }
+
+  const variableSources = {
+    startTime: () => state.startTime,
+    currentTime,
+    score: () => state.score,
+    moves: () => state.moves
+  };
+
+  // replaces {name} with the value of that entry in the 'variables' of the game data
+  function fillInVariables(text) {
+    return text.replace(/\{(\w+)\}/g, (placeholder, name) => {
+      const variable = gameData.variables?.[name];
+      if (variable === undefined || !Object.hasOwn(variableSources, variable.value)) {
+        return placeholder;
+      }
+      const value = variableSources[variable.value]();
+      if (variable.addMinutes === undefined) {
+        return value;
+      }
+      const [hours, minutes] = value.split(":").map(Number);
+      return formatTime(hours * 60 + minutes + variable.addMinutes);
+    });
   }
 
   /////////////////////////
@@ -641,7 +686,8 @@ function Game(gameData, gameContainer) {
   }
 
   // Finds the key of an object that matches a word. Keys can offer several
-  // words separated by slashes. The 'default' key is never matched.
+  // words separated by slashes. The 'default' key is never matched, and neither
+  // is 'anyWords', because typed words are always lowercase.
   function matchKey(word, inObject) {
     if (word === undefined) {
       return undefined;
@@ -716,7 +762,7 @@ function Game(gameData, gameContainer) {
     span.className = style === undefined ? "historytext" : `historytext ${style}`;
 
     // "<br>" and "[text](https://...)" are markup, everything else is plain text
-    text.split("<br>").forEach((line, index) => {
+    fillInVariables(text).split("<br>").forEach((line, index) => {
       if (index > 0) {
         span.appendChild(document.createElement("br"));
       }

@@ -66,7 +66,8 @@ class next to `historytext`.
 
 Top level keys: `start`, `intro`, `about`, `help`, `states` (global true/false
 values), `allowedExternalInput`, `noHint`, `missingPlace`, `inventory` (what the
-player starts with), `aliases`, `items`, `globalActions` and `places`.
+player starts with), `aliases`, `items`, `variables`, `globalActions`, `onTurn`
+and `places`.
 
 Each room in `places` can have `name`, `look`, `directions`, `actions`,
 `states`, `objects`, `specialTake`, `specialDrop`, `hint`, `onEnter` and
@@ -78,6 +79,12 @@ Each room in `places` can have `name`, `look`, `directions`, `actions`,
   the verb on its own.
 * `onEnter` is an entry that runs when the player arrives. `onTurn` runs after
   every command that the player types in the room.
+* The top-level `onTurn` does the same in every room.
+* `anyWords` in a verb is used when words follow the verb, but none of them match.
+* `variables` gives names to values that are worked out during play. Write
+  `{name}` in a text to show one. Each has a `value` (`startTime`, `currentTime`,
+  `score` or `moves`), and times can have `addMinutes`. `startTime` is the local
+  time when the game started, and it is kept in save codes.
 * `globalActions` has the same format as `actions`, and works in every room that
   does not have its own version.
 * `aliases` maps other words to a verb. They are tried last.
