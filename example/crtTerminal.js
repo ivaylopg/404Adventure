@@ -94,6 +94,8 @@ function CrtTerminal(container, sounds, toolbar) {
       response.append(...newNodes);
       history.append(response);
       startPrinting(response);
+    } else {
+      showToolbarMessage();
     }
 
     watcher.observe(history, { childList: true });
@@ -216,6 +218,10 @@ function CrtTerminal(container, sounds, toolbar) {
     history.setAttribute("aria-busy", "false");
     sounds.stopDrive();
     restAtLastResponse();
+    showToolbarMessage();
+  }
+
+  function showToolbarMessage() {
     if (toolbarMessage !== undefined) {
       toolbar.show(toolbarMessage);
       toolbarMessage = undefined;

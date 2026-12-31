@@ -94,6 +94,7 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
     sayAll: (...commands) => commands.map(say).join("\n"),
     save: () => { say("save"); return saveCode; },
     gameData: window.gameData,
+    typeCommand: (command) => window.game.typeCommand(command),
     isCarrying: (item) => window.game.isCarrying(item),
     getProgress: () => window.game.getProgress(),
     // everything that is on the page now
@@ -388,9 +389,25 @@ test("the toolbar stays for the ride, and three tries remove it", () => {
   game.sayAll("remove toolbar", "remove toolbar");
   assert.match(game.say("i"), /Enchanted Toolbar/);
   assert.strictEqual(game.isCarrying("toolbar"), true);
+  assert.deepStrictEqual(game.events, []);
   assert.match(game.say("remove toolbar"), /see the sky again/);
+  assert.deepStrictEqual(game.events, ["toolbarRemoved"]);
   assert.strictEqual(game.isCarrying("toolbar"), false);
   assert.doesNotMatch(game.say("i"), /Toolbar/);
+});
+
+test("the buttons on the toolbar give hints, look around and read the stars", () => {
+  const game = startGame((gameData) => { gameData.start = "wizardTower"; });
+  assert.match(game.say("horoscope"), /no toolbar to ask/);
+  game.sayAll("next", "next", "next");
+  const { moves } = game.getProgress();
+  game.externalInput("horoscope");
+  assert.match(game.screen(), /(ARIES|TAURUS|GEMINI|CANCER|LEO|VIRGO|LIBRA|SCORPIO|SAGITTARIUS|CAPRICORN|AQUARIUS|PISCES): /);
+  assert.strictEqual(game.getProgress().moves, moves);
+  // the same as typing the word, down to the move
+  game.typeCommand("look");
+  assert.match(game.screen(), /> look\n/);
+  assert.strictEqual(game.getProgress().moves, moves + 1);
 });
 
 test("only door 22 leads into cold storage", () => {

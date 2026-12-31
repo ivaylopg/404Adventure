@@ -50,6 +50,13 @@ function Game(gameData, gameContainer) {
     }
   };
 
+  // Does exactly what happens when the player types this and presses ENTER, so it
+  // counts as a move. Meant for buttons that the player clicks.
+  this.typeCommand = function(command) {
+    input.textContent = command;
+    processInput();
+  };
+
   this.focus = function() {
     input.focus();
   };

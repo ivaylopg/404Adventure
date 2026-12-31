@@ -40,6 +40,7 @@ Open `example/404.html` in a browser. No server is needed.
 const game = new Game(gameData, "theGame"); // the container ID is optional
 game.focus();
 game.externalInput("help", true); // only commands listed in allowedExternalInput
+game.typeCommand("look"); // the same as typing it, so it counts as a move
 game.isCarrying("toolbar"); // true or false, by any word of the item's name
 game.getProgress(); // { score, moves, achievements }
 window.addEventListener("gameEvent", (event) => console.log(event.detail));
@@ -66,7 +67,7 @@ Two top-level keys in the story change this:
 
 The story sends the event `win` at the end. The page in `example/` then stores
 the progress in `localStorage` under `404adventure`, so that other pages on the
-same site can show a badge.
+same site can show a badge. It also sends `toolbarRemoved`, which plays a sound.
 
 ## Styles
 

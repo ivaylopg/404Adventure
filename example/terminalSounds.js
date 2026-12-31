@@ -69,6 +69,14 @@ function TerminalSounds(onSeek) {
     [1175, 880, 1480].forEach((frequency, index) => playTone(frequency, index * 0.07, 0.055));
   };
 
+  // the toolbar gives up: a sad row of falling notes, after the beep
+  this.toolbarRemoved = function() {
+    [1480, 1175, 880, 587, 392].forEach((frequency, index) => {
+      const isLast = index === 4;
+      playTone(frequency, 0.09 + index * 0.1, isLast ? 0.4 : 0.09);
+    });
+  };
+
   // the drive is busy until stopDrive is called
   this.startDrive = function() {
     clearTimeout(seekTimer);

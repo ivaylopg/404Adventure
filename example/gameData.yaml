@@ -52,6 +52,7 @@ intro: "You stare at nothing. A blank screen with a blinking cursor.
         your neck. You don't remember getting a lanyard. "
 allowedExternalInput:
   - "help"
+  - "horoscope"
 missingPlace: "There's nothing there yet."
 noHint: "Try LOOKING around."
 deadMessage: "You are dead. Tough luck, dude. Acceptable commands are RESTART and RESTORE."
@@ -163,6 +164,8 @@ globalActions:
           - action: "moveItem"
             item: *toolbar
             to: nowhere
+          - action: "emitEvent"
+            detail: "toolbarRemoved"
         else:
           action: "condition"
           test: [toolbarAsked]
@@ -178,6 +181,28 @@ globalActions:
             - action: "setTrue"
               state: "toolbarAsked"
       else: "You have no toolbar. Please never change."
+  # also the button on the toolbar
+  horoscope/horoscopes:
+    default:
+      action: "condition"
+      test: [{item: toolbar}]
+      state: [true]
+      if:
+        action: "random"
+        choices:
+          - {action: "text", style: "toolbarMessage", text: "ARIES: You will meet a tall, dark CAPTCHA."}
+          - {action: "text", style: "toolbarMessage", text: "TAURUS: Mercury is in retrograde. So is your last deployment."}
+          - {action: "text", style: "toolbarMessage", text: "GEMINI: Expect a merge conflict with yourself. Accept both changes."}
+          - {action: "text", style: "toolbarMessage", text: "CANCER: Back up your feelings today. Then test the restore."}
+          - {action: "text", style: "toolbarMessage", text: "LEO: Somebody finally reads your documentation. It is you."}
+          - {action: "text", style: "toolbarMessage", text: "VIRGO: You find a missing semicolon, and with it, inner peace."}
+          - {action: "text", style: "toolbarMessage", text: "LIBRA: Your load is balanced today. Don't touch anything."}
+          - {action: "text", style: "toolbarMessage", text: "SCORPIO: A secret from your past is still in the commit history."}
+          - {action: "text", style: "toolbarMessage", text: "SAGITTARIUS: You will go on a long journey. It is a redirect."}
+          - {action: "text", style: "toolbarMessage", text: "CAPRICORN: Don't deploy on a Friday. The stars are clear about this."}
+          - {action: "text", style: "toolbarMessage", text: "AQUARIUS: A cloud enters your life. It bills by the hour."}
+          - {action: "text", style: "toolbarMessage", text: "PISCES: Something smells phishy. Don't click on it."}
+      else: "The stars only talk to people who have a toolbar. You have no toolbar to ask. Enjoy it."
   talk:
     default: "Nobody answers. You make a mental note to circle back."
   insert:

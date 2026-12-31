@@ -20,6 +20,10 @@
   const toolbar = new EnchantedToolbar(toolbarElement, sounds, () => game.isCarrying("toolbar"));
   new CrtTerminal(document.getElementById("theGame"), sounds, toolbar);
 
+  document.getElementById("toolbarHint").addEventListener("click", () => game.typeCommand("hint"));
+  document.getElementById("toolbarLook").addEventListener("click", () => game.typeCommand("look"));
+  // the reading appears in the toolbar itself, and does not count as a move
+  document.getElementById("toolbarHoroscope").addEventListener("click", () => game.externalInput("horoscope"));
   toolbarElement.addEventListener("click", game.focus);
 
   ///////////////////////////////////////////
@@ -33,6 +37,8 @@
       } catch (error) {
         console.warn("Could not store the win", error);
       }
+    } else if (e.detail === "toolbarRemoved") {
+      sounds.toolbarRemoved();
     }
   });
 
