@@ -356,6 +356,13 @@ test("touching a pop-up flower blocks the way until three are closed", () => {
   assert.match(game.say("s"), /paths from the woods combine/);
 });
 
+test("the spiders in the woods can be looked at, but they do not talk", () => {
+  const game = startGame((gameData) => { gameData.start = "deepWoods"; });
+  assert.match(game.say("look"), /SPIDERS the size of dogs/);
+  assert.match(game.say("look spiders"), /AI crawlers/);
+  assert.match(game.say("talk to the spiders"), /Nobody answers|I don't think you can do that/);
+});
+
 test("every path through the woods leads to the railroad", () => {
   for (const start of ["deepWoods", "ghostTown", "popupThicket"]) {
     const game = startGame((gameData) => { gameData.start = start; });

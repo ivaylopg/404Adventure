@@ -30,7 +30,7 @@ help:
         <br>- your game saves itself. SAVE gives you a copy, and RESTART starts over.
         <br>- if you're stuck, try typing HINT. Otherwise just send me hate mail."
   scroll: "top"
-about: "\"404 Adventure\" - v1.0 ©2016 Ivaylo Getov"
+about: "\"404 Adventure\" - ©2026 Ivaylo Getov"
 start: "serverRoom"
 states:
   powerOn: true
@@ -47,7 +47,7 @@ states:
   toolbarAsked: false     # the toolbar has to be removed three times
   toolbarAskedTwice: false
 intro: "You stare at nothing. A blank screen with a blinking cursor.
-        Whatever you were looking for isn't here. It could not be found.
+        Whatever you were looking for isn't here. It [could not be found](https://http.cat/404).
         <br><br>You, on the other hand, are definitely somewhere. There is a lanyard around
         your neck. You don't remember getting a lanyard. "
 allowedExternalInput:
@@ -407,7 +407,7 @@ places:
         - "A vast, almost endless data center stretches out below you as far as you can
            see. Above it all is a convoluted web of pipes and tubes. \"Huh,\" you say to
            yourself, \"Turns out that it's a '[Series of Tubes](https://en.wikipedia.org/wiki/Series_of_tubes)' after all.\" Among the servers
-           you can just make out the occasional [MSE-6](https://en.wikipedia.org/wiki/Droid_(Star_Wars)) scurrying around. Every few seconds,
+           you can just make out the occasional [MSE-6](https://starwarsdroids.fandom.com/wiki/MSE-6-Series_Repair_Droid) scurrying around. Every few seconds,
            you see people wearing leather trenchcoats zip down the hallways on [rollerblades](https://en.wikipedia.org/wiki/Hackers_(film)).
            Above it all hangs a sign that says \"It Has Been [ ] Days Since an Incident!\""
         - action: "condition"
@@ -437,9 +437,9 @@ places:
         - action: "random"
           choices:
             - "\"[Emacs is better than Vim!](https://en.wikipedia.org/wiki/Editor_war)\" He screams. \"Let me show y-\" "
-            - "\"It works on my machine!\" He screams. \"It has ALWAYS worked on my m-\""
+            - "\"[It works on my machine!](https://programmerhumor.io/debugging-memes/it-works-on-my-machine-2/)\" He screams. \"It has ALWAYS worked on my m-\""
             - "\"I'm not slacking off!\" He screams. \"[My code's compiling!](https://xkcd.com/303/)\" "
-            - "\"Switching to Node was a mistake!\" He screams. \"If we had stayed with PHP we'd b-\""
+            - "\"Switching to [Node](https://qz.com/646467/how-one-programmer-broke-the-internet-by-deleting-a-tiny-piece-of-code) was a mistake!\" He screams. \"If we had stayed with [PHP](https://blog.talosintelligence.com/two-critical-rces-in-php-core/) we'd b-\""
         - "You quickly close the door. You are back in the hallway."
       east:
         place: officeHallway
@@ -552,7 +552,7 @@ places:
           choices:
             - "Something small rattles through a pneumatic tube overhead. It sounds like an email."
             - "Someone on rollerblades shoots past, yells \"HACK THE PLANET\" and is gone."
-            - "A small bot bumps into your foot, says \"Beep\" in a disappointed voice, and leaves."
+            - "A [small bot](https://starwarsdroids.fandom.com/wiki/MSE-6-Series_Repair_Droid) bumps into your foot, says \"Beep\" in a disappointed voice, and leaves."
             - "A person at a terminal grunts. You grunt back. You have now had a meeting."
             - "A poster says 'OFFSITE BACKUP. Out of sight, out of scope.'"
             - "A tube overhead makes [a noise you haven't heard in years](https://www.youtube.com/watch?v=gsNaR6FRuO0)."
@@ -1209,7 +1209,7 @@ places:
         test: [trollsGone]
         state: [true]
         if: "They are gone. Somewhere, a comment section is having a bad day."
-        else: "Real [trolls](https://en.wikipedia.org/wiki/Internet_troll). Each one wears a t-shirt that says
+        else: "Real [trolls](https://en.wikipedia.org/wiki/Trollface). Each one wears a t-shirt that says
                '[SOMEONE IS WRONG ON THE INTERNET](https://xkcd.com/386/)'. They get bigger when people answer them,
                and they can't stand it when people IGNORE them."
       sign: "'PLEASE DO NOT FEED THE TROLLS.'"
@@ -1555,7 +1555,7 @@ places:
           else: "The SIGNPOST reads: \"Welcome back! We'll take you right where you were last time!\""
       signpost/sign/post:
         - *readSignpost
-        - "<br><br>The number [302](https://en.wikipedia.org/wiki/HTTP_302) is carved into the post. Small letters under it say: 'THIS SIGN USES COOKIES.'"
+        - "<br><br>The number [302](https://http.cat/302) is carved into the post. Small letters under it say: 'THIS SIGN USES COOKIES.'"
     actions:
       talk:
         default: "It's a signpost. It doesn't talk."
@@ -1576,15 +1576,12 @@ places:
       up:
         place: cloudLookout
     look:
-      default: "You are deep in the woods. CRAWLERS the size of dogs climb the TREES and scrape off the bark. Paths lead north,
+      default: "You are deep in the woods. SPIDERS the size of dogs climb the TREES and scrape off the bark. Paths lead north,
                 south, east and west, and a steep path goes up a hill."
-      crawlers/crawler/robot/robots: "They are AI [crawlers](https://en.wikipedia.org/wiki/Web_crawler). They take the bark, the leaves
-                                      and one bird, and mumble \"for training\". A sign on the tree says
-                                      '[ROBOTS: KEEP OUT](https://en.wikipedia.org/wiki/Robots.txt)'. One of them eats the sign."
+      spiders/spider/crawlers/crawler/robot/robots: "They are AI [crawlers](https://en.wikipedia.org/wiki/Web_crawler). They take the bark,
+                                                     the leaves and one bird, and mumble \"for training\". A sign on the tree says
+                                                     '[ROBOTS: KEEP OUT](https://en.wikipedia.org/wiki/Robots.txt)'. One of them eats the sign."
       trees/tree/sign: "They were old, original trees. They will be summarized."
-    actions:
-      talk:
-        default: "\"Great question!\" says a crawler. It then gives you directions to a town that doesn't exist."
 
 # popupThicket
   popupThicket:
@@ -2031,7 +2028,7 @@ places:
         23: "Door 23 only opens if you shout your password at it. [That is how door 23 works.](https://en.wikipedia.org/wiki/Telnet) You shout it. The whole parking lot writes it down. The door stays closed."
         25: "You open door 25, and eleven thousand [letters](https://en.wikipedia.org/wiki/Simple_Mail_Transfer_Protocol) fall on you. Most of them are about [pills](https://en.wikipedia.org/wiki/Email_spam). It takes a while to close it again."
         53: "Door 53 knows where everything is. You ask it, and it thinks, and it thinks, and nothing in the whole building works until it answers. [It's always door 53.](https://isitdns.com)"
-        80: "Door 80 opens right away. There is a brick wall behind it, with a note: 'WE [MOVED PERMANENTLY](https://en.wikipedia.org/wiki/HTTP_301) TO DOOR 443.'"
+        80: "Door 80 opens right away. There is a brick wall behind it, with a note: 'WE [MOVED PERMANENTLY](https://http.cat/301) TO DOOR 443.'"
         3389: "Behind door 3389 is a screen, and on the screen is [somebody else's desk](https://en.wikipedia.org/wiki/Remote_Desktop_Protocol). Their mouse moves. It stops. It moves toward YOU. You close the door."
         8080: "Door 8080 is somebody's test door. It opens to a lobby made of cardboard. A note says '[WORKS ON MY MACHINE](https://blog.codinghorror.com/the-works-on-my-machine-certification-program/)'."
         door/doors/reader/card/key: *pickDoor
@@ -2055,12 +2052,11 @@ places:
       west:
         place: coatRoom
     look:
-      default: "You are in a freezing lobby. Two RECEPTIONISTS sit behind one desk. Their name tags say PRIMARY and REPLICA. They wear the same
+      default: "You are in a freezing lobby. Two RECEPTIONISTS sit behind one desk. Their name tags say PRIMARY and [REPLICA](https://en.wikipedia.org/wiki/Replication_(computing)). They wear the same
                 scarf and hold the same mug. There is a coat room to the west, a meeting room to the east, and a big insulated door to the
                 south. The exit is north."
-      receptionists/receptionist/primary/replica: "Replica does everything that Primary does, one moment later. That's called
-                                                   [replication](https://en.wikipedia.org/wiki/Replication_(computing)). If something ever happens to
-                                                   Primary, Replica takes over. Replica has been ready for this for six years."
+      receptionists/receptionist/primary/replica: "Replica does everything that Primary does, one moment later. If something ever
+                                                   happens to Primary, Replica takes over. Replica has been ready for this for six years."
       desk/mug/mugs: "Both mugs say 'WORLD'S BEST BACKUP'."
       poster: "'IF YOU SEE SOMETHING, SAVE SOMETHING.'"
     actions:
@@ -2303,13 +2299,13 @@ places:
       default: "You are deep in the COLD AISLE. The racks here are 403, 405, 410 and 418. There is a GAP between 403 and 405. One of the racks
                 has a TEAPOT in it, for some reason. The aisle goes on to the west, where it looks warmer than it should. The way back is east."
       403: "Rack 403 is locked. You can see through the glass that it's full of wonderful things, and that they are not for you."
-      404/gap: "[Rack 404](https://en.wikipedia.org/wiki/HTTP_404) could not be found. There is only a clean rectangle on the floor, and a tag:
+      404/gap: "[Rack 404](https://http.cat/404) could not be found. There is only a clean rectangle on the floor, and a tag:
                 'MOVED. ASK RACK 301.'"
       405: "Rack 405. You can LOOK at it, but the sign says that every other method is not allowed."
       410: "Rack 410. Whatever was here is gone, and it isn't coming back. Somebody left flowers."
       418/teapot/tea/pot:
         - "Rack 418 has its own cooling, its own power, and one small porcelain TEAPOT, short and stout. The plaque says: 'I'M A TEAPOT. I CAN'T BREW
-           COFFEE. PLEASE STOP ASKING.' It's a [real error code](https://en.wikipedia.org/wiki/Hyper_Text_Coffee_Pot_Control_Protocol). A few
+           COFFEE. PLEASE STOP ASKING.' It's a [real error code](https://http.cat/418). A few
            engineers wrote it as a joke in 1998, and nobody has ever had the heart to delete it. You could BREW some tea, though. "
         - action: "condition"
           test: [teapotMoved]
