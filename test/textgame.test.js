@@ -112,6 +112,11 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
       const collect = (node) => [node.href, ...(node.children ?? []).flatMap(collect)];
       return collect(history).filter((address) => address !== undefined);
     },
+    findLink: (text) => {
+      const search = (node) => (node.href !== undefined && textOf(node) === text ? node
+        : (node.children ?? []).map(search).find((found) => found !== undefined));
+      return search(history);
+    },
     events,
     container,
     input
@@ -402,6 +407,38 @@ test("the toolbar stays for the ride, and three tries remove it", () => {
   assert.deepStrictEqual(game.events, ["toolbarRemoved"]);
   assert.strictEqual(game.isCarrying("toolbar"), false);
   assert.doesNotMatch(game.say("i"), /Toolbar/);
+});
+
+test("BACK leaves the page, but only from the first room", () => {
+  for (const command of ["back", "go back", "Back.", "go to the back"]) {
+    const game = startGame();
+    assert.match(game.screen(), /You can go back to wherever you came from/);
+    game.say(command);
+    assert.deepStrictEqual(game.events, ["goBack"], command);
+  }
+  const game = startGame();
+  game.sayAll("use switch", "s", "back", "go back");
+  assert.deepStrictEqual(game.events, []);
+});
+
+test("the link in the introduction leaves the page, and is not a move", () => {
+  const game = startGame();
+  game.sayAll("use switch", "s");
+  let wasPrevented = false;
+  game.findLink("back").listeners.click({ preventDefault() { wasPrevented = true; } });
+  assert.deepStrictEqual(game.events, ["goBack"]);
+  assert.ok(wasPrevented);
+  assert.strictEqual(game.getProgress().moves, 2);
+});
+
+test("HELP opens the window of the page, typed or from the button", () => {
+  const game = startGame();
+  game.say("help");
+  const before = game.screen();
+  game.externalInput("help");
+  assert.deepStrictEqual(game.events, ["help", "help"]);
+  // the button prints nothing
+  assert.strictEqual(game.screen(), before);
 });
 
 test("UP and DOWN go through the earlier commands", () => {

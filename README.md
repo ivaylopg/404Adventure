@@ -43,6 +43,7 @@ the copy. Run the command again after you edit the engine.
 | `example/favicon.png`, `touchIcon.png` | the icons for the browser tab and for phones |
 | `example/crtTerminal.js` | prints the responses letter by letter, and fades the older ones |
 | `example/enchantedToolbar.js` | the toolbar at the top of the screen, while the player carries it |
+| `example/helpWindow.js` | the window with the instructions |
 | `example/terminalSounds.js` | the beeps and the hard drive, made with the Web Audio API |
 
 ## Using the engine
@@ -88,6 +89,13 @@ The story sends the event `win` at the end. The page in `example/` then stores
 the progress in `localStorage` under `404adventure`, so that other pages on the
 same site can show a badge. Only the win with the best score is kept. The story
 also sends `toolbarRemoved`, which plays a sound.
+
+### Help and BACK
+
+`help` in the story is an entry like any other, so it can be a text. Here it sends
+the event `help`, and the page opens a window. BACK in the first room and the
+link in the introduction send `goBack`. The page then does the same as the BACK button of the browser, or goes
+to the home page if there is no earlier page.
 
 ## Styles
 
@@ -143,7 +151,9 @@ Each room in `places` can have `name`, `look`, `directions`, `actions`,
 * A key can list several words with slashes, such as `computer/terminal`.
 
 An entry is a string, a list of entries, or an action. In strings, `<br>` starts
-a new line and `[text](https://...)` is a link. Any action can chain another one with `doMore`.
+a new line and `[text](https://...)` is a link.
+`[text](event:name)` is a link that sends that event to the page, and is not a
+move. Any action can chain another one with `doMore`.
 
 | `action` | Fields | Effect |
 | --- | --- | --- |

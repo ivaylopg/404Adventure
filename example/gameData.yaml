@@ -9,31 +9,10 @@ finishedState: "gameWon"
 # the UP and DOWN keys bring back earlier commands
 commandHistory: true
 
+# the page opens a window with the instructions, see helpWindow.js
 help:
-  action: "text"
-  text: "<br>Welcome to 404 Adventure - Page Not Found.
-        <br><br>This is a text-adventure game. You play by typing commands and
-        using your imagination. Type something and hit enter, see what
-        happens. Maybe you want to GO somewhere? Think of some simple verbs
-        and try them. Sometimes you need to take a LOOK around to know
-        what your choices are.
-        <br><br>- Try combining verbs and nouns, like 'go south,' 'look at door,'
-        or 'take wood'
-        <br>- Directions are: north, south, east, west, northeast,
-        southeast, northwest, southwest, up, down.
-        <br>- These can be abbreviated: n, s, e, w, ne, se, nw, sw, u, d.
-        <br>- Sometimes hallways twist and turn. Just because you leave a
-        room from the NORTH doesn't mean that you'll enter the next room
-        from the SOUTH.
-        <br>- You can be concise. 'south' or 's' will work just as well
-        as 'go south' and some commands can be shortened to their first
-        letter, like 'i' for 'inventory'
-        <br>- valid commands include: 'go' - 'look' - 'take' - 'drop'
-        - 'use' - 'score'
-        <br>- there are other valid commands, but it's up to you to find them!
-        <br>- your game saves itself. SAVE gives you a copy, and RESTART starts over.
-        <br>- if you're stuck, try typing HINT. Otherwise just send me hate mail."
-  scroll: "top"
+  action: "emitEvent"
+  detail: "help"
 about: "\"404 Adventure\" - ©2026 Ivaylo Getov"
 start: "serverRoom"
 states:
@@ -53,7 +32,8 @@ states:
 intro: "You stare at nothing. A blank screen with a blinking cursor.
         Whatever you were looking for isn't here. It [could not be found](https://http.cat/404).
         <br><br>You, on the other hand, are definitely somewhere. There is a lanyard around
-        your neck. You don't remember getting a lanyard. "
+        your neck. You don't remember getting a lanyard.
+        <br><br>You can go [back](event:goBack) to wherever you came from, or maybe take a look around..."
 allowedExternalInput:
   - "help"
   - "horoscope"
@@ -280,6 +260,10 @@ places:
       switchBroken: false
     objects: []
     directions:
+      # the introduction offers BACK, which leaves the page
+      back: &leavePage
+        action: "emitEvent"
+        detail: "goBack"
       south:
         action: "condition"
         test: [doorLocked]
@@ -329,6 +313,8 @@ places:
           else: "It is in the OFF position. "
         - "Metal pipe runs along the wall to another box above the DOOR."
     actions:
+      back:
+        default: *leavePage
       use:
         computer/terminal:
           action: "condition"
