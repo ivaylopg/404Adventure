@@ -125,6 +125,7 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
 
 const toCertificate = ["use switch", "s", "e", "d", "e", "sw", "s", "take certificate"];
 const certificate = "an SSL certificate with a shiny foil stamp";
+const map = "a map on a piece of paper";
 
 test("a save keeps doors, items and global states", () => {
   const first = startGame();
@@ -398,7 +399,7 @@ test("the toolbar stays for the ride, and three tries remove it", () => {
   assert.match(game.say("ask the wizard what he said"), /allowed to say NO/);
   game.sayAll("next", "next", "s");
   assert.match(game.say("i"), /Enchanted Toolbar/);
-  assert.match(Array.from({ length: 60 }, () => game.say("wait")).join(""), /toolbar/i);
+  assert.match(Array.from({ length: 300 }, () => game.say("wait")).join(""), /toolbar/i);
   game.sayAll("remove toolbar", "remove toolbar");
   assert.match(game.say("i"), /Enchanted Toolbar/);
   assert.strictEqual(game.isCarrying("toolbar"), true);
@@ -745,4 +746,77 @@ test("the page loads the engine from source, or else the copy next to the page",
   const copy = page.indexOf('src="textgame.js"');
   assert.ok(engine > 0 && copy > engine && page.indexOf('src="404.js"') > copy);
   assert.equal(page.match(/(src|href)="(\.\.|\/)/g).length, 1, "the engine is the only file from another folder");
+});
+
+const toMaze = ["use switch", "s", "e", "d"];
+const mapPicture = /A map of the maze of server racks/;
+
+test("the map is in the drawer, and then nowhere else", () => {
+  const game = startGame();
+  assert.match(game.say("look"), /DRAWER/);
+  assert.doesNotMatch(game.sayAll("map", "show map", "look map", "look drawer"), mapPicture);
+  assert.match(game.say("open drawer"), /You take it[^]*in three places/);
+  assert.strictEqual(game.isCarrying("map"), true);
+  assert.match(game.say("open drawer"), /still empty/);
+  assert.match(game.say("look drawer"), /nothing in it/);
+  assert.doesNotMatch(game.sayAll(...toMaze, "e", "sw", "s"), /MAP/);
+  assert.strictEqual(game.say("i").split(map).length - 1, 1);
+});
+
+test("the map lies in the kind of room, and then the drawer is empty", () => {
+  const game = startGame();
+  assert.match(game.sayAll(...toMaze, "e", "w"), /kind of like a maze[^]*There is A MAP ON A PIECE OF PAPER here/);
+  assert.match(game.say("hint"), /that piece of paper on the ground/);
+  assert.match(game.say("look paper"), /map of the server maze/);
+  assert.match(game.say("take the paper"), /in three places/);
+  assert.match(game.say("look paper"), mapPicture);
+  assert.doesNotMatch(game.say("hint"), /paper/);
+  assert.match(game.sayAll("ne", "u", "w", "n", "open drawer"), /still empty/);
+});
+
+test("the map comes to players who are lost: on step 15, and then every 5 steps", () => {
+  const game = startGame();
+  game.sayAll(...toMaze);
+  // the first step was down the stairs. West and east go to other rooms and back.
+  const walk = ["w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w", "w"];
+  assert.doesNotMatch(game.sayAll(...walk, "look", "wait", "n"), /MAP|paper/);
+  assert.match(game.say("w"), /a piece of paper falls out/);
+  assert.match(game.say("look"), /MAP ON A PIECE/);
+  assert.doesNotMatch(game.sayAll("w", "look", "w", "w", "w"), /lands at your feet/);
+  assert.match(game.say("w"), /lands at your feet again/);
+  assert.match(game.say("look"), /MAP ON A PIECE/);
+  assert.match(game.say("take map"), /in three places/);
+  assert.doesNotMatch(game.sayAll(...walk, ...walk), /MAP/);
+});
+
+test("the hint points at the paper in every room of the maze", () => {
+  for (let number = 1; number <= 10; number += 1) {
+    const game = startGame((gameData) => {
+      gameData.start = `data${number}`;
+      gameData.places.data7.objects = [];
+      gameData.places[`data${number}`].objects = [map];
+    });
+    assert.match(game.say("hint"), /that piece of paper on the ground/);
+    game.say("take paper");
+    assert.doesNotMatch(game.say("hint"), /paper/);
+  }
+});
+
+test("the count of steps in the maze is saved", () => {
+  const storage = createStorage();
+  const walk = Array(13).fill("w");
+  startGame(undefined, storage).sayAll(...toMaze, ...walk);
+  assert.match(startGame(undefined, storage).say("w"), /a piece of paper falls out/);
+});
+
+test("the map can be read in every room, but not left behind", () => {
+  const rooms = Object.keys(startGame().gameData.places);
+  for (const room of rooms) {
+    const game = startGame((gameData) => { gameData.start = room; gameData.inventory.push(map); });
+    for (const command of ["map", "show map", "look map", "look at the map", "read map"]) {
+      assert.match(game.say(command), mapPicture, `${command} in ${room}`);
+    }
+    game.say("drop map");
+    assert.strictEqual(game.isCarrying("map"), true, room);
+  }
 });

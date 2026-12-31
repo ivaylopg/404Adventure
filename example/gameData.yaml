@@ -29,6 +29,8 @@ states:
   hadTea: false           # keeps the player warm in cold storage
   toolbarAsked: false     # the toolbar has to be removed three times
   toolbarAskedTwice: false
+  stepsUntilMapAppears: 15  # steps in the maze. The map comes to players who are lost.
+  mapHasAppeared: false
 intro: "You stare at nothing. A blank screen with a blinking cursor.
         Whatever you were looking for isn't here. It [could not be found](https://http.cat/404).
         <br><br>You, on the other hand, are definitely somewhere. There is a lanyard around
@@ -59,6 +61,7 @@ objectNames:
   - &toolbar "an Enchanted Toolbar"
   - &iceBlock "a block of ice with a backup tape inside"
   - &dampTape "a slightly damp backup tape"
+  - &mazeMap "a map on a piece of paper"
 
 # what the player carries at the start
 inventory:
@@ -108,6 +111,15 @@ items:
       state: [true]
       if: "The tape is in the middle of a block of ice. It needs to be somewhere HOT."
       else: "The label says LOST PAGES. It drips a little."
+  # The page draws the map in place of a text with the style "mazeMap", see mazeMap.js
+  map/paper:
+    look:
+      action: "condition"
+      test: [{item: map}]
+      state: [true]
+      if: &showMap {action: "text", style: "mazeMap", text: "A map of the maze of server racks."}
+      else: "It's a map of the server maze, drawn by hand. TAKE it, and you can look at it any time."
+    noDrop: "You would be lost without it. You were lost before it, too, but now you know where."
   parka:
     look: "A corporate parka, size L2. The logo on the back says 'CHILL. IT'S BACKED UP.'"
 
@@ -165,6 +177,15 @@ globalActions:
             - action: "setTrue"
               state: "toolbarAsked"
       else: "You have no toolbar. Please never change."
+  map:
+    default: &showMapIfCarried
+      action: "condition"
+      test: [{item: map}]
+      state: [true]
+      if: *showMap
+      else: "You don't have a map. Somebody must have drawn one, though."
+  show:
+    map/paper: *showMapIfCarried
   # also the button on the toolbar
   horoscope/horoscopes:
     default:
@@ -193,6 +214,7 @@ globalActions:
     usb/drive: "There is nothing here to plug it in to."
     card: "There is no slot for that here."
   use:
+    map/paper: *showMapIfCarried
     card: "Gives access through door 22. There is no door 22 here."
     certificate: "It works by being carried around and looking official."
     usb/drive: "There is nothing here to plug it in to."
@@ -274,7 +296,8 @@ places:
         else: "\"Yep,\" you say to yourself. \"Definitely Locked.\" You're still stuck in this room."
     look:
       default:
-        - "You stand at a COMPUTER TERMINAL. There is a NOTE taped to the screen.
+        - "You stand at a COMPUTER TERMINAL. There is a NOTE taped to the screen, and
+           a DRAWER in the desk under it.
            The room around you is windowless, dark "
         - action: "condition"
           test: [powerOn]
@@ -302,6 +325,12 @@ places:
              that keeps things quiet until you find the next poor schmuck to replace
              me. You'll have to get someone over at the OFFSITE BACKUP to manually
              pull them out of COLD STORAGE. - Dolph"
+      drawer/desk:
+        action: "condition"
+        test: [{item: map}]
+        state: [true]
+        if: "The drawer has a label that says 'DOLPH'. There is nothing in it. Even the paper clips have quit."
+        else: "It's a small drawer with a label that says 'DOLPH'. It's closed. You could OPEN it."
       pipe: "A thin steel PIPE runs along the south wall. It seems to connect the box
              above the door to another box with a large SWITCH."
       switch:
@@ -316,6 +345,18 @@ places:
       back:
         default: *leavePage
       use:
+        drawer/desk: &openDrawer
+          action: "condition"
+          test: [{item: map}]
+          state: [true]
+          if: "You open the drawer again. It's still empty."
+          else:
+            - "You open the drawer. Dolph took everything, except for one piece of paper. You take it. "
+            - action: "moveItem"
+              item: *mazeMap
+              to: inventory
+            - &mapDescription "It's a map of the server maze, drawn by hand. In the corner it says: 'For whoever gets my job next. There is
+               only one copy, but it's in three places until somebody finds it. - Dolph'. You can look at the MAP any time."
         computer/terminal:
           action: "condition"
           test: [powerOn]
@@ -372,6 +413,9 @@ places:
         door:
           action: "type"
           command: "go south"
+        drawer/desk: *openDrawer
+      pull/search:
+        drawer/desk: *openDrawer
       read:
         note:
           action: "type"
@@ -516,10 +560,50 @@ places:
 # Data1
   data1:
     name: "the maze of server racks"
-    hint: &mazeHint "The exits really do twist around. There are two doors out, and both have a number
-                     over them. One of them is picky, so keep an eye out for something SHINY."
+    hint: &mazeHint
+      action: "condition"
+      test: [{item: map}, {here: map}]
+      state: [false, true]
+      if: &paperHint "If you're lost, you should probably look at that piece of paper on the ground."
+      else: "The exits really do twist around. There are two doors out, and both have a number
+             over them. One of them is picky, so keep an eye out for something SHINY."
     states: {}
     objects: []
+    # every step in the maze counts, until the player has the map
+    onEnter: &countMazeStep
+      action: "condition"
+      test: [{item: map}]
+      state: [false]
+      if:
+        - action: "add"
+          state: "stepsUntilMapAppears"
+          amount: -1
+        - action: "condition"
+          test: [stepsUntilMapAppears]
+          state: [0]
+          if:
+            - action: "condition"
+              test: [{here: map}]
+              state: [false]
+              if:
+                - action: "condition"
+                  test: [mapHasAppeared]
+                  state: [false]
+                  if: "<br>A tube overhead rattles, and a piece of paper falls out. It lands at your feet."
+                  else: "<br>A tube overhead rattles, and the piece of paper lands at your feet again."
+                - action: "moveItem"
+                  item: *mazeMap
+                  to: here
+            - action: "setTrue"
+              state: "mapHasAppeared"
+            - action: "setTo"
+              state: "stepsUntilMapAppears"
+              value: 5
+    specialTake:
+      - &takeMap
+        object: *mazeMap
+        action: "text"
+        text: *mapDescription
     directions:
       up:
         place: officeHallwayEast
@@ -553,6 +637,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       north:
         place: data1
@@ -579,6 +665,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       south:
         place: data8
@@ -594,6 +682,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       north:
         place: data7
@@ -615,6 +705,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       east:
         place: data7
@@ -632,6 +724,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: [*certificate]
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       east:
         place: data4
@@ -648,7 +742,9 @@ places:
     name: "the maze of server racks"
     hint: *mazeHint
     states: {}
-    objects: []
+    objects: [*mazeMap]
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       northeast:
         place: data1
@@ -671,6 +767,8 @@ places:
     hint: *mazeHint
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       northwest:
         place: data3
@@ -686,24 +784,31 @@ places:
         place: data10
     look:
       default:
-        action: "condition"
-        test: [driveLoaded]
-        state: [true]
-        if: "You are among the server racks. This place is definitely [a maze](https://en.wikipedia.org/wiki/Colossal_Cave_Adventure)."
-        else: "You are among the server racks. This place is a bit like a maze."
+        - action: "condition"
+          test: [driveLoaded]
+          state: [true]
+          if: "You are among the server racks. This place is definitely [a maze](https://en.wikipedia.org/wiki/Colossal_Cave_Adventure)."
+          else: "You are among the server racks. This place is a bit like a maze."
 
 # Data9
   data9:
     name: "the maze of server racks, by door 443"
     hint:
       action: "condition"
-      test: [driveLoaded]
-      state: [true]
-      if: "Jim's office is upstairs. The door to the EAST is a lot quicker than the maze."
-      else: "Sometimes, you need to have something to show to get through a port...er
-             portal. Some of the objects you find in the maze may be useful later..."
+      test: [{item: map}, {here: map}]
+      state: [false, true]
+      if: *paperHint
+      else:
+        action: "condition"
+        test: [driveLoaded]
+        state: [true]
+        if: "Jim's office is upstairs. The door to the EAST is a lot quicker than the maze."
+        else: "Sometimes, you need to have something to show to get through a port...er
+               portal. Some of the objects you find in the maze may be useful later..."
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       north:
         place: data8
@@ -803,12 +908,19 @@ places:
     name: "the maze of server racks, by door 80"
     hint:
       action: "condition"
-      test: [driveLoaded]
-      state: [true]
-      if: "Jim's office is upstairs. The door to the EAST is a lot quicker than the maze."
-      else: "This door is open for everybody. That's convenient, and also the problem with it."
+      test: [{item: map}, {here: map}]
+      state: [false, true]
+      if: *paperHint
+      else:
+        action: "condition"
+        test: [driveLoaded]
+        state: [true]
+        if: "Jim's office is upstairs. The door to the EAST is a lot quicker than the maze."
+        else: "This door is open for everybody. That's convenient, and also the problem with it."
     states: {}
     objects: []
+    onEnter: *countMazeStep
+    specialTake: [*takeMap]
     directions:
       west:
         place: data8
