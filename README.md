@@ -41,6 +41,7 @@ the copy. Run the command again after you edit the engine.
 | `source/textGame.css` | engine styles (uses native CSS nesting) |
 | `example/gameData.yaml` | the story |
 | `example/404.html`, `404.js`, `customStyles.css` | the page, which looks like an old video terminal |
+| `example/favicon.png`, `touchIcon.png` | the icons for the browser tab and for phones |
 | `example/crtTerminal.js` | prints the responses letter by letter, and fades the older ones |
 | `example/enchantedToolbar.js` | the toolbar at the top of the screen, while the player carries it |
 | `example/terminalSounds.js` | the beeps and the hard drive, made with the Web Audio API |
