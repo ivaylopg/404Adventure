@@ -38,7 +38,6 @@ the copy. Run the command again after you edit the engine.
 | Path | Contents |
 | --- | --- |
 | `source/textgame.js` | the engine |
-| `source/textGame.css` | engine styles (uses native CSS nesting) |
 | `example/gameData.yaml` | the story |
 | `example/404.html`, `404.js`, `customStyles.css` | the page, which looks like an old video terminal |
 | `example/favicon.png`, `touchIcon.png` | the icons for the browser tab and for phones |
@@ -90,8 +89,8 @@ also sends `toolbarRemoved`, which plays a sound.
 
 ## Styles
 
-The engine gives names to the elements that it makes, so that a page can style
-them:
+The engine has no styles of its own. It gives names to the elements that it
+makes, so that a page can style them. `example/customStyles.css` shows one way:
 
 | Selector | Element |
 | --- | --- |
@@ -106,6 +105,9 @@ them:
 
 A story can add its own names. The `style` of a `text` action becomes one more
 class next to `historytext`.
+
+The page also has to give the element around the game a height and
+`overflow-y: scroll`, because the engine scrolls it to the newest text.
 
 ## Story format
 
