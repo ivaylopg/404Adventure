@@ -102,6 +102,7 @@ them:
 | `.historytext.longWord` | what the player typed |
 | `.historytext.highlight1` | the score, and the error when a save does not load |
 | `.historytext.highlight2` | achievements and points |
+| `.historytext a` | a link in a text |
 
 A story can add its own names. The `style` of a `text` action becomes one more
 class next to `historytext`.
