@@ -1,18 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title></title>
-  <link href="https://fonts.googleapis.com/css?family=VT323" rel="stylesheet">
-  <link rel="stylesheet" href="../lib/css/textGame.css">
+  <meta charset="utf-8">
+  <title>404: page not found</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="customStyles.css">
 </head>
 <body>
-  <div id="wrapper">
-    <div id="theGame"></div>
-    <div id="gameTools"><div id="helpButton">?</div></div>
+  <main id="monitor">
+    <div id="bezel">
+      <div id="screen">
+        <div id="toolbar" hidden>
+          <div id="toolbarButtons">
+            <strong>ENCHANTED TOOLBAR</strong>
+            <button id="toolbarHint" type="button">HINT</button>
+            <button id="toolbarLook" type="button">LOOK</button>
+            <button id="toolbarHoroscope" type="button">HOROSCOPE</button>
+          </div>
+          <div id="toolbarMessage" role="status"></div>
+        </div>
+        <div id="theGame"></div>
+        <div id="glass" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="chin" aria-hidden="true">
+      <div id="badge"><span>v</span><span>t</span><span>4</span><span>0</span><span>4</span></div>
+      <div id="vents"></div>
+      <div id="driveLight"></div>
+    </div>
+  </main>
+
+  <div id="gameTools">
+    <button id="helpButton" type="button" aria-label="Help" title="Help">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 9a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.3-1.8 2.7"/><path d="M12 18.6v.1"/></svg>
+    </button>
+    <button id="soundButton" type="button" aria-pressed="true" aria-label="Sound" title="Turn sound off">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="speaker" d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/>
+        <path class="waves" d="M15.3 9.2a4 4 0 0 1 0 5.6M17.8 6.7a7.5 7.5 0 0 1 0 10.6"/>
+        <path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/>
+      </svg>
+    </button>
+    <button id="lightButton" type="button" aria-pressed="true" aria-label="Light" title="Turn light off">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="bulb" d="M9.5 17.5v-1.7a5.5 5.5 0 1 1 5 0v1.7z"/>
+        <path d="M10.3 20.8h3.4"/>
+        <path class="rays" d="M12 1.6v1.2M2.7 10.9h1.2M20.1 10.9h1.2M5.4 4.3l.9.9M18.6 4.3l-.9.9"/>
+      </svg>
+    </button>
   </div>
-  <script src="../lib/textgame.min.js"></script>
+
+  <script src="../source/textgame.js"></script>
+  <script>
+    // the copy that "npm run build -- --copy" puts next to this page
+    if (typeof Game === "undefined") {
+      document.write('<script src="textgame.js"><\/script>');
+    }
+  </script>
   <script src="gameData.js"></script>
+  <script src="terminalSounds.js"></script>
+  <script src="enchantedToolbar.js"></script>
+  <script src="crtTerminal.js"></script>
   <script src="404.js"></script>
 </body>
 </html>
