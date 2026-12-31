@@ -32,3 +32,6 @@ node_modules
 404.mdown
 
 story_outline.md
+
+# made by npm run build -- --copy
+example/textgame.js

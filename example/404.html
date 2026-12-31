@@ -53,6 +53,12 @@
   </div>
 
   <script src="../source/textgame.js"></script>
+  <script>
+    // the copy that "npm run build -- --copy" puts next to this page
+    if (typeof Game === "undefined") {
+      document.write('<script src="textgame.js"><\/script>');
+    }
+  </script>
   <script src="gameData.js"></script>
   <script src="terminalSounds.js"></script>
   <script src="enchantedToolbar.js"></script>

@@ -676,3 +676,11 @@ test("links become link elements and brackets stay plain text", () => {
   assert.doesNotMatch(printed, /https/);
   assert.ok(game.linkAddresses().includes("https://en.wikipedia.org/wiki/Series_of_tubes"));
 });
+
+test("the page loads the engine from source, or else the copy next to the page", () => {
+  const page = readRepoFile("example/404.html");
+  const engine = page.indexOf('src="../source/textgame.js"');
+  const copy = page.indexOf('src="textgame.js"');
+  assert.ok(engine > 0 && copy > engine && page.indexOf('src="404.js"') > copy);
+  assert.equal(page.match(/(src|href)="(\.\.|\/)/g).length, 1, "the engine is the only file from another folder");
+});

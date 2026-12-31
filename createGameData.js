@@ -1,5 +1,7 @@
 // Turns example/gameData.yaml into example/gameData.js so that the page can
 // load the story with a plain script tag, including from file://
+// With --copy, it also copies the engine to example/, so that the page has
+// everything in one folder. Safari needs this for file://
 const fs = require("fs");
 const path = require("path");
 const yaml = require("js-yaml");
@@ -86,3 +88,8 @@ findProblems(gameData).forEach((problem) => console.warn(`Warning: ${problem}`))
 
 fs.writeFileSync(scriptPath, `var gameData = ${JSON.stringify(gameData)}`);
 console.log("Created gameData.js");
+
+if (process.argv.includes("--copy")) {
+  fs.copyFileSync(path.join(__dirname, "source", "textgame.js"), path.join(__dirname, "example", "textgame.js"));
+  console.log("Copied the engine to example/textgame.js");
+}

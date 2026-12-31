@@ -22,6 +22,17 @@ Run the tests (after building) with `npm test`.
 
 Open `example/404.html` in a browser. No server is needed.
 
+The page loads the engine from `source/`. This command also puts a copy of the
+engine in `example/`, so that the folder has everything the page needs:
+
+```sh
+npm run build -- --copy
+```
+
+Use it before you put the `example/` folder on a website, or if you open the page
+in Safari, which blocks local files outside the folder of the page. Git ignores
+the copy. Run the command again after you edit the engine.
+
 ## Layout
 
 | Path | Contents |

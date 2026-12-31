@@ -1,5 +1,5 @@
 /*
-* TextGameJS v0.1
+* TextGameJS v1.0
 *
 * Copyright (c) 2016 Ivaylo Getov - http://ivaylogetov.com
 * Released under the MIT license, see the LICENSE file.
