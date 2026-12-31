@@ -96,7 +96,7 @@ aliases:
 items:
   card/lanyard/ssh/key:
     look: "It says SSH: SECURE SITE HOLDER. The photo is of you, but
-                           you are blinking. The back says 'GIVES ACCESS ON [PORT 22](https://en.wikipedia.org/wiki/Secure_Shell)'."
+                           you are blinking. The back says 'GIVES ACCESS THROUGH [DOOR 22](https://en.wikipedia.org/wiki/Secure_Shell)'."
   certificate/ssl:
     look: "Very official. It certifies that you are you, and it is signed by
                       somebody who has never met you."
@@ -211,7 +211,7 @@ globalActions:
     usb/drive: "There is nothing here to plug it in to."
     card: "There is no slot for that here."
   use:
-    card: "It gives access on port 22. There is no port 22 here."
+    card: "Gives access through door 22. There is no door 22 here."
     certificate: "It works by being carried around and looking official."
     usb/drive: "There is nothing here to plug it in to."
     parka: "You're already wearing it. It's that kind of parka."

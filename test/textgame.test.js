@@ -448,7 +448,7 @@ test("the buttons on the toolbar give hints, look around and read the stars", ()
 
 test("only door 22 leads into cold storage", () => {
   const game = startGame((gameData) => { gameData.start = "offsiteDoor"; });
-  assert.match(game.say("look card"), /PORT 22/);
+  assert.match(game.say("look card"), /DOOR 22/);
   assert.match(game.sayAll("s", "open door", "use card"), /pick one/);
   for (const number of [21, 23, 25, 53, 80, 443, 3389, 8080]) {
     assert.doesNotMatch(game.say(`open door ${number}`), /freezing lobby|don't think/, `door ${number}`);
