@@ -1,6 +1,10 @@
 # 404 Adventure story. Copyright 2016 Ivaylo Getov.
 # The MIT license of the engine does not cover this file.
 
+# keeps the game in the browser after every move, under this name in localStorage
+autosave: true
+saveKey: "404adventureSave"
+
 help:
   action: "text"
   text: "<br>Welcome to 404 Adventure - Page Not Found.
@@ -23,8 +27,8 @@ help:
         <br>- valid commands include: 'go' - 'look' - 'take' - 'drop'
         - 'use' - 'score'
         <br>- there are other valid commands, but it's up to you to find them!
+        <br>- your game saves itself. SAVE gives you a copy, and RESTART starts over.
         <br>- if you're stuck, try typing HINT. Otherwise just send me hate mail."
-        # <br>- You can save your game with the 'save' command, and restore it with the 'restore' command.
   scroll: "top"
 about: "\"404 Adventure\" - v1.0 ©2016 Ivaylo Getov"
 start: "serverRoom"

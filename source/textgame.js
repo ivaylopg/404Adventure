@@ -17,9 +17,19 @@ function Game(gameData, gameContainer) {
     "I don't understand that.",
     "I don't think you can do that here."
   ];
+  // commands about the game itself, which take no time in the story
+  const saveCommands = ["save", "load", "restore", "restart"];
   const notSeenResponse = "You don't see that here...are you sure you're not seeing things?";
 
+  // the game is saved in the browser after every move, unless the story says no
+  const isAutosaveOn = gameData.autosave !== false;
+  // two games on the same website need different keys
+  const saveKey = gameData.saveKey ?? "textGameSave";
+
   let container, input, output;
+  // what to do when the player says YES to erasing the current game, or
+  // undefined if the game has not asked
+  let eraseGame;
 
   // Everything that changes during play lives in here, and only in here.
   // gameData is never modified.
@@ -36,6 +46,7 @@ function Game(gameData, gameContainer) {
     const command = text.replace("&nbsp;", " ").toLowerCase().trim();
     if (gameData.allowedExternalInput.includes(command)) {
       processInput(command, clearLine);
+      autosave();
     }
   };
 
@@ -108,7 +119,12 @@ function Game(gameData, gameContainer) {
     }
 
     addListeners();
-    startGame();
+    const savedState = readAutosave();
+    if (savedState === undefined) {
+      startGame();
+    } else {
+      continueGame(savedState);
+    }
   }
 
   function addListeners() {
@@ -136,11 +152,20 @@ function Game(gameData, gameContainer) {
     arrive(gameData.start, false);
   }
 
-  // puts the whole world back the way it was
+  // picks up where the player left off on an earlier visit
+  function continueGame(savedState) {
+    state = savedState;
+    input.focus();
+    showText("Welcome back! You continue where you left off. Type RESTART to start over.<br><br>");
+    processInput("look");
+  }
+
+  // puts the whole world back the way it was, and erases the autosave
   function restartGame() {
     state = createStartingState();
     clearHistory();
     startGame();
+    autosave();
   }
 
   /////////////////////////
@@ -160,20 +185,57 @@ function Game(gameData, gameContainer) {
       return;
     }
 
-    if (internalInput === undefined && parts[0] !== "score") {
-      state.moves += 1;
-    }
     if (internalInput === undefined || clearLine === true) {
       clearInput();
-      echoCommand(parts.join(" "));
+      echoCommand(shortenSaveCode(parts).join(" "));
+    }
+    // any other command also means that the player wants to keep playing
+    const onYes = eraseGame;
+    eraseGame = undefined;
+    if (internalInput === undefined && onYes !== undefined && answerQuestion(parts, onYes)) {
+      return;
+    }
+
+    const isTurn = internalInput === undefined && !saveCommands.includes(parts[0]);
+    if (isTurn && parts[0] !== "score") {
+      state.moves += 1;
     }
     interpretInput(removeFillerWords(parts));
 
     // give the room a chance to react to every command the player types
-    if (internalInput === undefined) {
+    if (isTurn) {
       interpretAction(currentPlace().onTurn);
       interpretAction(gameData.onTurn);
+      autosave();
     }
+  }
+
+  // Asks before something that erases the current game. onYes runs if the player
+  // agrees.
+  function askToEraseGame(question, verb, onYes) {
+    eraseGame = onYes;
+    showText(`${question} This erases your game so far: ${state.score} points after ${state.moves} moves.` +
+      `<br>Type YES to ${verb}, or NO to keep playing.`);
+  }
+
+  // returns true if the words were an answer to askToEraseGame
+  function answerQuestion(parts, onYes) {
+    const answer = parts.join(" ");
+    if (answer === "yes" || answer === "y") {
+      onYes();
+      return true;
+    } else if (answer === "no" || answer === "n") {
+      showText("OK. Nothing was erased.");
+      return true;
+    }
+    return false;
+  }
+
+  // a pasted save code would fill the whole screen
+  function shortenSaveCode(parts) {
+    const [command, ...code] = parts;
+    const isLongCode = (command === "load" || command === "restore") && code.join("").length > 20;
+    return isLongCode ? [command, `${code.join("").slice(0, 16)}...`] : parts;
   }
 
   // "go to the north" becomes "go north"
@@ -212,7 +274,7 @@ function Game(gameData, gameContainer) {
     } else if (command === "inventory" || command === "i") {
       listInventory();
     } else if (command === "restart") {
-      restartGame();
+      askToEraseGame("Do you want to start over?", "restart", restartGame);
     } else if (command === "save") {
       saveGame();
     } else if (command === "load" || command === "restore") {
@@ -352,8 +414,50 @@ function Game(gameData, gameContainer) {
   /////////////////////////
   // Save and load
 
+  // gives the player a copy of the save to keep
   function saveGame() {
-    showText("Copy text...");
+    showText(autosave()
+      ? "Your game saves itself after every move. This code is a copy, which you can LOAD later or in another browser."
+      : "Copy this code. You can LOAD it later.");
+    window.prompt("Copy to clipboard: Ctrl+C, Enter", createSaveCode());
+  }
+
+  // Keeps the same save code in the browser. Returns false if that is turned
+  // off or not possible.
+  function autosave() {
+    if (!isAutosaveOn) {
+      return false;
+    }
+    try {
+      if (state.moves === 0) {
+        // nothing has happened yet, so the next visit starts with the intro
+        window.localStorage.removeItem(saveKey);
+      } else {
+        window.localStorage.setItem(saveKey, createSaveCode());
+      }
+      return true;
+    } catch (error) {
+      console.warn("Could not save the game in the browser", error);
+      return false;
+    }
+  }
+
+  // the state from an earlier visit, or undefined if there is none
+  function readAutosave() {
+    if (!isAutosaveOn) {
+      return undefined;
+    }
+    try {
+      const code = window.localStorage.getItem(saveKey);
+      return code === null ? undefined : readSaveCode(code);
+    } catch (error) {
+      console.warn("Could not read the saved game", error);
+      return undefined;
+    }
+  }
+
+  // the whole state as text, for the player and for the autosave
+  function createSaveCode() {
     // only what differs from the start is saved, to keep the code short
     const startingState = createStartingState();
     const changedRooms = {};
@@ -368,7 +472,7 @@ function Game(gameData, gameContainer) {
       }
     }
     const saveData = { ...state, states: findChanges(state.states, startingState.states), rooms: changedRooms };
-    window.prompt("Copy to clipboard: Ctrl+C, Enter", window.base32.encode(JSON.stringify(saveData)));
+    return window.base32.encode(JSON.stringify(saveData));
   }
 
   // the entries of an object that are different in the original
@@ -382,6 +486,7 @@ function Game(gameData, gameContainer) {
   function readSaveCode(code) {
     const saved = JSON.parse(window.base32.decode(code));
     const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    const isTextList = (value) => Array.isArray(value) && value.every((entry) => typeof entry === "string");
     const isMissingOr = (isRight, value) => value === undefined || isRight(value);
     const isValid = isObject(saved) &&
       Object.hasOwn(gameData.places, saved.position) &&
@@ -389,11 +494,11 @@ function Game(gameData, gameContainer) {
       Number.isFinite(saved.moves) &&
       isMissingOr((time) => /^\d\d:\d\d$/.test(time), saved.startTime) &&
       (saved.countStart === null || Number.isFinite(saved.countStart)) &&
-      Array.isArray(saved.inventory) && saved.inventory.every((item) => typeof item === "string") &&
-      Array.isArray(saved.achievements) &&
+      isTextList(saved.inventory) &&
+      isTextList(saved.achievements) &&
       isObject(saved.states) &&
       isObject(saved.rooms) && Object.values(saved.rooms).every((room) =>
-        isObject(room) && isMissingOr(isObject, room.states) && isMissingOr(Array.isArray, room.objects) &&
+        isObject(room) && isMissingOr(isObject, room.states) && isMissingOr(isTextList, room.objects) &&
         isMissingOr(Array.isArray, room.specialTake) && isMissingOr(Array.isArray, room.specialDrop));
     if (!isValid) {
       throw new Error("Not a save code");
@@ -428,9 +533,19 @@ function Game(gameData, gameContainer) {
       showText("Error loading data.", false, "highlight1");
       return;
     }
-    state = loadedState;
-    clearHistory();
-    processInput("look");
+    const useLoadedGame = () => {
+      state = loadedState;
+      clearHistory();
+      processInput("look");
+      autosave();
+    };
+    // before the first move there is nothing to erase
+    if (state.moves === 0) {
+      useLoadedGame();
+      return;
+    }
+    askToEraseGame(`Do you want to load a game with ${loadedState.score} points after ${loadedState.moves} moves?`,
+      "load", useLoadedGame);
   }
 
   /////////////////////////

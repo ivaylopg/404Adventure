@@ -33,8 +33,19 @@ function textOf(node) {
   return node.children.map(textOf).join("");
 }
 
+// a localStorage that can be handed to a second game, like a page that reloads
+function createStorage() {
+  const entries = new Map();
+  return {
+    entries,
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => { entries.set(key, String(value)); },
+    removeItem: (key) => { entries.delete(key); }
+  };
+}
+
 // `prepare` can edit the story data before the game is created
-function startGame(prepare = () => {}) {
+function startGame(prepare = () => {}, localStorage = createStorage()) {
   const container = createElement();
   const input = createElement();
   const history = createElement();
@@ -46,6 +57,7 @@ function startGame(prepare = () => {}) {
     TextEncoder,
     TextDecoder,
     structuredClone,
+    localStorage,
     console: { log() {}, warn() {}, error() {} },
     CustomEvent: class { constructor(type, { detail }) { this.detail = detail; } },
     dispatchEvent(event) { events.push(event.detail); },
@@ -83,6 +95,8 @@ function startGame(prepare = () => {}) {
     save: () => { say("save"); return saveCode; },
     gameData: window.gameData,
     getProgress: () => window.game.getProgress(),
+    // everything that is on the page now
+    screen: () => textOf(history),
     // the addresses of all links that are on the page now
     linkAddresses: () => {
       const collect = (node) => [node.href, ...(node.children ?? []).flatMap(collect)];
@@ -121,9 +135,9 @@ test("a taken item is not duplicated or lost by loading", () => {
   game.say("take certificate");
   const afterTaking = game.save();
 
-  game.say(`load ${beforeTaking}`);
+  game.sayAll(`load ${beforeTaking}`, "yes");
   assert.match(game.say("look"), /SSL CERTIFICATE/);
-  game.say(`load ${afterTaking}`);
+  game.sayAll(`load ${afterTaking}`, "yes");
   assert.doesNotMatch(game.say("look"), /SSL CERTIFICATE/);
   assert.strictEqual(game.say("i").split(certificate).length - 1, 1);
   assert.deepStrictEqual([...game.gameData.places.data6.objects], [certificate]);
@@ -170,7 +184,8 @@ test("articles and fillers are ignored", () => {
 test("restart resets the whole world", () => {
   const game = startGame();
   game.sayAll(...toCertificate);
-  assert.match(game.say("restart"), /blinking cursor/);
+  assert.match(game.say("restart"), /Type YES to restart/);
+  assert.match(game.say("yes"), /blinking cursor/);
   assert.doesNotMatch(game.say("i"), /certificate/);
   assert.match(game.say("score"), /0 points after 1 moves/);
   assert.match(game.say("look switch"), /ON position/);
@@ -192,7 +207,7 @@ test("counts of zero and counts started on move zero are counted", () => {
   assert.match(game.say("both"), /ZERO/);
 
   // input sent by the page is not a move, so this count starts on move zero
-  game.say("restart");
+  game.sayAll("restart", "yes");
   game.externalInput("tick");
   assert.match(game.say("tock"), /ZERO/);
   assert.match(game.say("tock"), /TWO/);
@@ -311,7 +326,7 @@ test("the time in the logs is the time when the game started, also after loading
   assert.match(first.sayAll("use terminal", "logs"), /DAY 9, 23:59 One visitor[^]*DAY 9, 00:00/);
   const later = startGame((gameData, setClock) => setClock(8, 5));
   assert.match(later.sayAll("use terminal", "logs"), /DAY 9, 08:05 One visitor/);
-  later.say(`load ${first.save()}`);
+  later.sayAll(`load ${first.save()}`, "yes");
   assert.match(later.say("logs"), /DAY 9, 23:59 One visitor/);
 });
 
@@ -470,6 +485,124 @@ test("a save in the middle of the story can be finished", () => {
   later.say(`load ${saveCode}`);
   later.sayAll(...homeByDoor443, ...plugIn, "press button");
   assert.strictEqual(later.getProgress().score, 404);
+});
+
+const saveKey = "404adventureSave";
+const reload = (storage, prepare) => startGame(prepare, storage);
+
+test("a perfect game survives a reload after every move", () => {
+  const storage = createStorage();
+  let game = reload(storage);
+  for (const command of [...upToField, ...homeByDoor443, ...plugIn, "press button"]) {
+    game.say(command);
+    const saved = storage.getItem(saveKey);
+    game = reload(storage);
+    assert.match(game.screen(), /Welcome back!/, command);
+    // continuing changes nothing: the next save would be the same
+    game.externalInput("help");
+    assert.strictEqual(storage.getItem(saveKey), saved, command);
+  }
+  const { score, moves, achievements } = game.getProgress();
+  assert.deepStrictEqual([score, moves, achievements.length], [404, 81, 16]);
+});
+
+test("the autosave and the save command hold the same data", () => {
+  const storage = createStorage();
+  const game = reload(storage);
+  game.sayAll(...toCertificate);
+  const code = game.save();
+  assert.strictEqual(storage.getItem(saveKey), code);
+  // and a loaded code becomes the new autosave
+  const otherStorage = createStorage();
+  reload(otherStorage).say(`load ${code}`);
+  assert.match(reload(otherStorage).say("i"), /SSL certificate/);
+});
+
+test("restart asks first, and only YES erases the autosave", () => {
+  const storage = createStorage();
+  const game = reload(storage);
+  game.sayAll("use switch", "s");
+  const saved = storage.getItem(saveKey);
+
+  // the question and the answer are not moves. N is an answer here, not north.
+  for (const answer of ["no", "n"]) {
+    assert.match(game.say("restart"), /0 points after 2 moves[^]*Type YES/);
+    assert.match(game.say(answer), /Nothing was erased/);
+    assert.strictEqual(storage.getItem(saveKey), saved);
+  }
+  // any other command keeps the game too, and is carried out
+  game.say("restart");
+  assert.match(game.say("look"), /short east\/west hallway/);
+  // the question is forgotten by then
+  assert.doesNotMatch(game.say("yes"), /blinking cursor/);
+  assert.strictEqual(game.getProgress().moves, 4);
+
+  game.say("restart");
+  assert.match(game.say("yes"), /blinking cursor/);
+  assert.strictEqual(storage.getItem(saveKey), null);
+  assert.doesNotMatch(reload(storage).screen(), /Welcome back/);
+});
+
+test("load asks before it replaces a game, and only YES does it", () => {
+  const other = startGame();
+  other.sayAll(...toCertificate);
+  const code = other.save();
+
+  const storage = createStorage();
+  const game = reload(storage);
+  game.sayAll("use switch", "s");
+  const saved = storage.getItem(saveKey);
+  const question = game.say(`load ${code}`);
+  assert.match(question, /load a game with 0 points after 8 moves\?[^]*0 points after 2 moves\.\nType YES to load/);
+  // the long code itself is not repeated on the screen
+  assert.ok(!question.includes(code));
+  assert.match(game.say("no"), /Nothing was erased/);
+  assert.strictEqual(storage.getItem(saveKey), saved);
+  assert.match(game.say("look"), /short east\/west hallway/);
+
+  game.say(`load ${code}`);
+  game.say("yes");
+  assert.strictEqual(storage.getItem(saveKey), code);
+  assert.match(game.say("i"), /SSL certificate/);
+
+  // a bad code is refused without a question
+  assert.doesNotMatch(game.say("load zzzz!"), /YES/);
+});
+
+test("a new game loads without a question", () => {
+  const other = startGame();
+  other.sayAll("use switch", "s");
+  assert.match(startGame().say(`load ${other.save()}`), /short east\/west hallway/);
+});
+
+test("saving, loading and restarting take no time in the story", () => {
+  const game = startGame((gameData) => { gameData.onTurn = "TICK"; });
+  assert.match(game.say("look"), /TICK/);
+  const code = game.save();
+  assert.doesNotMatch(game.sayAll("save", "restart", "no", `load ${code}`, "no", `load ${code}`, "yes"), /TICK/);
+  assert.strictEqual(game.getProgress().moves, 1);
+});
+
+test("autosave can be turned off, and has its own default name", () => {
+  const storage = createStorage();
+  const game = reload(storage, (gameData) => { gameData.autosave = false; });
+  game.say("use switch");
+  assert.notStrictEqual(game.save(), "");
+  assert.strictEqual(storage.entries.size, 0);
+
+  reload(storage, (gameData) => { delete gameData.autosave; delete gameData.saveKey; }).say("use switch");
+  assert.deepStrictEqual([...storage.entries.keys()], ["textGameSave"]);
+});
+
+test("a broken autosave or a blocked localStorage starts a new game", () => {
+  const broken = createStorage();
+  broken.setItem(saveKey, "zzzz!");
+  const fail = () => { throw new Error("blocked"); };
+  for (const storage of [broken, { getItem: fail, setItem: fail, removeItem: fail }]) {
+    const game = reload(storage);
+    assert.match(game.screen(), /blinking cursor/);
+    assert.match(game.say("use switch"), /door releases/);
+  }
 });
 
 test("links become link elements and brackets stay plain text", () => {

@@ -43,6 +43,25 @@ game.getProgress(); // { score, moves, achievements }
 window.addEventListener("gameEvent", (event) => console.log(event.detail));
 ```
 
+### Saving
+
+The engine saves the game in `localStorage` after every move, and continues from
+there on the next visit. `save` shows the same data as a code that the player can
+copy, and `load` followed by that code brings it back. A save holds the room,
+score, moves, achievements, inventory, start time, move count, all states, and
+what lies in every room.
+
+`restart` and `load` replace the current game, so they ask for a YES first. These
+commands and `save` do not count as moves.
+
+Two top-level keys in the story change this:
+
+* `autosave: false` turns it off. It is on by default.
+* `saveKey` is the name in `localStorage` (default `textGameSave`). Give every
+  game on the same site its own name.
+
+### Winning
+
 The story sends the event `win` at the end. The page in `example/` then stores
 the progress in `localStorage` under `404adventure`, so that other pages on the
 same site can show a badge.
@@ -67,10 +86,10 @@ class next to `historytext`.
 
 ## Story format
 
-Top level keys: `start`, `intro`, `about`, `help`, `states` (global true/false
-values), `allowedExternalInput`, `noHint`, `missingPlace`, `inventory` (what the
-player starts with), `aliases`, `items`, `variables`, `globalActions`, `onTurn`
-and `places`.
+Top level keys: `start`, `autosave`, `saveKey`, `intro`, `about`, `help`,
+`states` (global true/false values), `allowedExternalInput`, `noHint`,
+`missingPlace`, `inventory` (what the player starts with), `aliases`, `items`,
+`variables`, `globalActions`, `onTurn` and `places`.
 
 Each room in `places` can have `name`, `look`, `directions`, `actions`,
 `states`, `objects`, `specialTake`, `specialDrop`, `hint`, `onEnter` and
