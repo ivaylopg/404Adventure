@@ -820,3 +820,21 @@ test("the map can be read in every room, but not left behind", () => {
     assert.strictEqual(game.isCarrying("map"), true, room);
   }
 });
+
+test("the description of every room in the maze names all of its paths", () => {
+  const { places } = startGame().gameData;
+  const mazeRooms = Object.keys(places).filter((room) => /^data\d+$/.test(room));
+  assert.strictEqual(mazeRooms.length, 10);
+  for (const room of [...mazeRooms, "woodsEdgeHttps"]) {
+    const game = startGame((gameData) => { gameData.start = room; });
+    const description = game.say("look");
+    for (const [direction, exit] of Object.entries(places[room].directions)) {
+      // the other exits are doors that appear later, or only a joke
+      if (exit.place !== undefined) {
+        assert.match(description, new RegExp(`\\b${direction}\\b`), `${direction} in ${room}`);
+      }
+    }
+  }
+  const game = startGame((gameData) => { gameData.start = "woodsEdgeHttps"; });
+  assert.match(game.say("look"), /To the north, there is a heavy steel door/);
+});

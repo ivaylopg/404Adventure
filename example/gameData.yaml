@@ -658,6 +658,7 @@ places:
             - "A person at a terminal grunts. You grunt back. You have now had a meeting."
             - "A poster says 'OFFSITE BACKUP. Out of sight, out of scope.'"
             - "A tube overhead makes [a noise you haven't heard in years](https://www.youtube.com/watch?v=gsNaR6FRuO0)."
+        - "Paths lead north, west and southwest."
 
 # Data3
   data3:
@@ -673,7 +674,7 @@ places:
       west:
         place: data5
     look:
-      default: "You are among the server racks. This place is a little like a maze."
+      default: "You are among the server racks. This place is a little like a maze. Paths lead south and west."
 
 
 # Data4
@@ -697,6 +698,7 @@ places:
       default:
         - "You are among the server racks. This place is very much like a maze."
         - *mazeLife
+        - "Paths lead north, south, west and southwest."
 
 
 # Data5
@@ -716,6 +718,7 @@ places:
       default:
         - "You are among the server racks. This place is like a maze."
         - *mazeLife
+        - "Paths lead east and west."
 
 
 # Data6
@@ -734,7 +737,7 @@ places:
       west:
         place: data6
     look:
-      default: "You are among the server racks. This place is somewhat like a maze."
+      default: "You are among the server racks. This place is somewhat like a maze. Paths lead east, south and west."
 
 
 # Data7
@@ -760,6 +763,7 @@ places:
       default:
         - "You are among the server racks. This place is kind of like a maze."
         - *mazeLife
+        - "Paths lead north, south, northeast, southeast and southwest."
 
 # Data8
   data8:
@@ -789,6 +793,7 @@ places:
           state: [true]
           if: "You are among the server racks. This place is definitely [a maze](https://en.wikipedia.org/wiki/Colossal_Cave_Adventure)."
           else: "You are among the server racks. This place is a bit like a maze."
+        - "Paths lead north, south, east, west, northwest and southeast."
 
 # Data9
   data9:
@@ -860,7 +865,7 @@ places:
       default:
         - "You are among the server racks. This place is a bit like a maze."
         - "In front of you to the south is a massive brick WALL. There is a heavy metal
-           door in the wall with a SIGN above it."
+           door in the wall with a SIGN above it. Paths lead back into the maze to the north and west."
         - action: "condition"
           test: [driveLoaded]
           state: [true]
@@ -940,7 +945,7 @@ places:
       default:
         - "You are among the server racks. This place is absolutely like a maze."
         - "In front of you to the south is a massive brick WALL. There is an open door
-           in the wall with a SIGN above it."
+           in the wall with a SIGN above it. A path leads back into the maze to the west."
         - action: "condition"
           test: [driveLoaded]
           state: [true]
@@ -1025,8 +1030,8 @@ places:
         - action: "condition"
           test: [webPortOpen]
           state: [true]
-          if: "There is a SIGN above an open, heavy steel door beyond which is too dark to see."
-          else: "There is a heavy steel door set into the brick wall with a SIGN above it."
+          if: "To the north, there is a SIGN above an open, heavy steel door beyond which is too dark to see."
+          else: "To the north, there is a heavy steel door set into the brick wall with a SIGN above it."
       door:
         - "Another one of those thick steel security doors. Very solid. "
         - action: "condition"
