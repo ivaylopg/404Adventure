@@ -64,6 +64,11 @@ function TerminalSounds(onSeek) {
     });
   };
 
+  // the toolbar wants attention: high, low, higher
+  this.toolbar = function() {
+    [1175, 880, 1480].forEach((frequency, index) => playTone(frequency, index * 0.07, 0.055));
+  };
+
   // the drive is busy until stopDrive is called
   this.startDrive = function() {
     clearTimeout(seekTimer);

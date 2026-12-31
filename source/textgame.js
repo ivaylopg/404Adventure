@@ -54,6 +54,9 @@ function Game(gameData, gameContainer) {
     input.focus();
   };
 
+  // lets the host page react to what the player has, by any word of its name
+  this.isCarrying = isCarrying;
+
   // lets the host page show or store how the player is doing
   this.getProgress = function() {
     return { score: state.score, moves: state.moves, achievements: [...state.achievements] };

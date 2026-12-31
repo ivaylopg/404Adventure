@@ -31,6 +31,7 @@ Open `example/404.html` in a browser. No server is needed.
 | `example/gameData.yaml` | the story |
 | `example/404.html`, `404.js`, `customStyles.css` | the page, which looks like an old video terminal |
 | `example/crtTerminal.js` | prints the responses letter by letter, and fades the older ones |
+| `example/enchantedToolbar.js` | the toolbar at the top of the screen, while the player carries it |
 | `example/terminalSounds.js` | the beeps and the hard drive, made with the Web Audio API |
 
 ## Using the engine
@@ -39,6 +40,7 @@ Open `example/404.html` in a browser. No server is needed.
 const game = new Game(gameData, "theGame"); // the container ID is optional
 game.focus();
 game.externalInput("help", true); // only commands listed in allowedExternalInput
+game.isCarrying("toolbar"); // true or false, by any word of the item's name
 game.getProgress(); // { score, moves, achievements }
 window.addEventListener("gameEvent", (event) => console.log(event.detail));
 ```

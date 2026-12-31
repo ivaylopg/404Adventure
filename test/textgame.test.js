@@ -94,6 +94,7 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
     sayAll: (...commands) => commands.map(say).join("\n"),
     save: () => { say("save"); return saveCode; },
     gameData: window.gameData,
+    isCarrying: (item) => window.game.isCarrying(item),
     getProgress: () => window.game.getProgress(),
     // everything that is on the page now
     screen: () => textOf(history),
@@ -386,7 +387,9 @@ test("the toolbar stays for the ride, and three tries remove it", () => {
   assert.match(Array.from({ length: 60 }, () => game.say("wait")).join(""), /toolbar/i);
   game.sayAll("remove toolbar", "remove toolbar");
   assert.match(game.say("i"), /Enchanted Toolbar/);
+  assert.strictEqual(game.isCarrying("toolbar"), true);
   assert.match(game.say("remove toolbar"), /see the sky again/);
+  assert.strictEqual(game.isCarrying("toolbar"), false);
   assert.doesNotMatch(game.say("i"), /Toolbar/);
 });
 

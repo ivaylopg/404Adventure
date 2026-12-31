@@ -11,7 +11,8 @@
 
 // The engine knows nothing about this. It adds text to #history, and this
 // watches #history and changes how the new text appears.
-function CrtTerminal(container, sounds) {
+// Texts with the style "toolbarMessage" go to the toolbar instead.
+function CrtTerminal(container, sounds, toolbar) {
   const lettersPerSecond = 420;
   const shortestPrint = 0.25;
   const longestPrint = 2;
@@ -23,6 +24,8 @@ function CrtTerminal(container, sounds) {
 
   // the response that is being printed, or undefined
   let printJob;
+  // what the toolbar says when the response is done, or undefined
+  let toolbarMessage;
   // how far down the screen was when the last response was done
   let restingScroll = 0;
 
@@ -76,6 +79,13 @@ function CrtTerminal(container, sounds) {
   function showNewResponse() {
     finishPrinting();
     watcher.disconnect();
+
+    // The answer to a command comes first, so a random comment that follows it
+    // in the same response is dropped.
+    const toolbarMessages = [...history.querySelectorAll(":scope > .toolbarMessage")];
+    toolbarMessages.forEach((message) => message.remove());
+    toolbarMessage = toolbarMessages[0];
+    toolbar.update();
 
     const newNodes = [...history.childNodes].filter((node) => !node.classList?.contains("response"));
     if (newNodes.length > 0) {
@@ -206,6 +216,10 @@ function CrtTerminal(container, sounds) {
     history.setAttribute("aria-busy", "false");
     sounds.stopDrive();
     restAtLastResponse();
+    if (toolbarMessage !== undefined) {
+      toolbar.show(toolbarMessage);
+      toolbarMessage = undefined;
+    }
   }
 
   ///////////////////////////////////////////

@@ -1,4 +1,4 @@
-/* global Game, TerminalSounds, CrtTerminal */
+/* global Game, TerminalSounds, EnchantedToolbar, CrtTerminal */
 (function () {
 
   const game = new Game(gameData);
@@ -16,7 +16,11 @@
     clearTimeout(lightTimer);
     lightTimer = setTimeout(() => driveLight.classList.remove("busy"), 45);
   });
-  new CrtTerminal(document.getElementById("theGame"), sounds);
+  const toolbarElement = document.getElementById("toolbar");
+  const toolbar = new EnchantedToolbar(toolbarElement, sounds, () => game.isCarrying("toolbar"));
+  new CrtTerminal(document.getElementById("theGame"), sounds, toolbar);
+
+  toolbarElement.addEventListener("click", game.focus);
 
   ///////////////////////////////////////////
   // Game events

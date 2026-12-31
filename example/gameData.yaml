@@ -168,13 +168,13 @@ globalActions:
           test: [toolbarAsked]
           state: [true]
           if:
-            - "\"Please tell us why you're leaving, on a scale from 1 to 5,\" says the toolbar. You say 1. \"Thank you!\" it
-               says, and it stays exactly where it is. You could REMOVE it again."
+            - {action: "text", style: "toolbarMessage", text: "PLEASE TELL US WHY YOU'RE LEAVING, on a scale from 1 to 5."}
+            - "You say 1. The toolbar thanks you, and it stays exactly where it is. You could REMOVE it again."
             - action: "setTrue"
               state: "toolbarAskedTwice"
           else:
-            - "\"Are you sure?\" asks the toolbar. You are. \"The toolbar will be removed the next time you restart,\" it
-               says. You don't know how to restart yourself. You could REMOVE it again."
+            - {action: "text", style: "toolbarMessage", text: "ARE YOU SURE? The toolbar will be removed the next time you restart."}
+            - "You are sure. But you don't know how to restart yourself. You could REMOVE it again."
             - action: "setTrue"
               state: "toolbarAsked"
       else: "You have no toolbar. Please never change."
@@ -196,7 +196,8 @@ globalActions:
   xyzzy:
     default: "[Nothing happens.](https://en.wikipedia.org/wiki/Xyzzy_(computing))"
 
-# runs after every command that the player types, in every room
+# Runs after every command that the player types, in every room. The page shows
+# texts with the style "toolbarMessage" in a toolbar at the top of the screen.
 onTurn:
   action: "condition"
   test: [{item: toolbar}]
@@ -211,20 +212,20 @@ onTurn:
       - &toolbarNag
         action: "random"
         choices:
-          - "<br>\"It looks like you're trying to [WALK](https://en.wikipedia.org/wiki/Office_Assistant),\" says the toolbar. \"Would you like help with that?\""
-          - "<br>TOOLBAR TIP: did you know that you can LOOK at things? Upgrade to Premium to see them."
-          - "<br>The toolbar slides down over your eyes. You push it back up. It says 'THANK YOU FOR YOUR CLICK'."
-          - "<br>SPONSORED: lonely mattresses in your area want to meet you."
-          - "<br>The toolbar has installed a second, smaller toolbar."
-          - "<br>The toolbar offers you a coupon: 10% off the thing that you bought yesterday."
-          - "<br>The toolbar has changed your search engine. You didn't have a search engine. Now you have a bad one."
-          - "<br>WARNING! YOUR BRAIN MAY BE RUNNING SLOWLY. The toolbar can fix it for $29.99."
-          - "<br>\"Please rate this room,\" says the toolbar. There is no way to give it fewer than four stars."
-          - "<br>The toolbar translates everything around you into French and back. Nothing got better."
-          - "<br>The toolbar says: 'PEOPLE WHO STOOD HERE ALSO STOOD OVER THERE.'"
-          - "<br>\"May I send you notifications?\" asks the toolbar. You notice that this was a notification."
-          - "<br>The toolbar recommends NORTH. NORTH paid for that."
-          - "<br>The toolbar plays a jingle. It's going to be in your head until about Thursday."
+          - {action: "text", style: "toolbarMessage", text: "It looks like you're trying to [WALK](https://en.wikipedia.org/wiki/Office_Assistant). Would you like help with that?"}
+          - {action: "text", style: "toolbarMessage", text: "TOOLBAR TIP: you can LOOK at things! Upgrade to Premium to see them."}
+          - {action: "text", style: "toolbarMessage", text: "THANK YOU FOR YOUR CLICK!"}
+          - {action: "text", style: "toolbarMessage", text: "SPONSORED: lonely mattresses in your area want to meet you."}
+          - {action: "text", style: "toolbarMessage", text: "UPDATE COMPLETE. The toolbar has installed a second, smaller toolbar."}
+          - {action: "text", style: "toolbarMessage", text: "COUPON! 10% off the thing that you bought yesterday."}
+          - {action: "text", style: "toolbarMessage", text: "SEARCH ENGINE CHANGED. You didn't have one. Now you have a bad one."}
+          - {action: "text", style: "toolbarMessage", text: "WARNING! Your brain may be running slowly. Fix it now for $29.99!"}
+          - {action: "text", style: "toolbarMessage", text: "PLEASE RATE THIS ROOM: 4 stars or 5 stars?"}
+          - {action: "text", style: "toolbarMessage", text: "Everything was translated into French and back. Nothing got better."}
+          - {action: "text", style: "toolbarMessage", text: "PEOPLE WHO STOOD HERE ALSO STOOD OVER THERE."}
+          - {action: "text", style: "toolbarMessage", text: "May I send you notifications? (This was a notification.)"}
+          - {action: "text", style: "toolbarMessage", text: "RECOMMENDED FOR YOU: NORTH. (NORTH paid for this.)"}
+          - {action: "text", style: "toolbarMessage", text: "NOW PLAYING: a jingle. It will be in your head until about Thursday."}
       - *toolbarNag
 
 ################
@@ -1778,7 +1779,9 @@ places:
           - action: "condition"
             test: [{item: toolbar}]
             state: [true]
-            if: "The toolbar shows you eleven other drivers in your area. Driver doesn't say a word about that, either. "
+            if:
+              - {action: "text", style: "toolbarMessage", text: "THERE ARE 11 OTHER DRIVERS IN YOUR AREA. Compare prices now!"}
+              - "Driver looks at your toolbar in the mirror. He doesn't say a word about that, either. "
           - "<br><br>"
           - action: "goTo"
             destination: offsiteLot
@@ -1837,6 +1840,7 @@ places:
               if:
                 - "\"Excellent choice!\" says the wizard. Something heavy lands on your head. It's an Enchanted TOOLBAR. \"Say NEXT to
                    install your driver!\""
+                - {action: "text", style: "toolbarMessage", text: "WELCOME! Thank you for choosing the toolbar. You did choose it."}
                 - action: "moveItem"
                   item: *toolbar
                   to: inventory
