@@ -4,6 +4,8 @@
 # keeps the game in the browser after every move, under this name in localStorage
 autosave: true
 saveKey: "404adventureSave"
+# when this state is true, the next visit starts a new game
+finishedState: "gameWon"
 # the UP and DOWN keys bring back earlier commands
 commandHistory: true
 

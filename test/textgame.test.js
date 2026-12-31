@@ -556,7 +556,7 @@ const reload = (storage, prepare) => startGame(prepare, storage);
 test("a perfect game survives a reload after every move", () => {
   const storage = createStorage();
   let game = reload(storage);
-  for (const command of [...upToField, ...homeByDoor443, ...plugIn, "press button"]) {
+  for (const command of [...upToField, ...homeByDoor443, ...plugIn]) {
     game.say(command);
     const saved = storage.getItem(saveKey);
     game = reload(storage);
@@ -565,8 +565,33 @@ test("a perfect game survives a reload after every move", () => {
     game.externalInput("help");
     assert.strictEqual(storage.getItem(saveKey), saved, command);
   }
+  game.say("press button");
   const { score, moves, achievements } = game.getProgress();
   assert.deepStrictEqual([score, moves, achievements.length], [404, 81, 16]);
+});
+
+test("the next visit after a win starts a new game", () => {
+  const storage = createStorage();
+  const game = reload(storage);
+  game.sayAll(...upToField, ...homeByDoor443, ...plugIn, "press button");
+  // the player can still walk around on this visit
+  game.say("look");
+  const code = game.save();
+
+  const next = reload(storage);
+  assert.doesNotMatch(next.screen(), /Welcome back/);
+  assert.match(next.screen(), /blinking cursor/);
+  const { score, moves } = next.getProgress();
+  assert.deepStrictEqual([score, moves], [0, 0]);
+  // the new game is saved like any other
+  next.say("use switch");
+  assert.match(reload(storage).screen(), /Welcome back/);
+
+  // a code from a finished game still loads, and a story can leave the key out
+  assert.match(startGame().say(`load ${code}`), /You won!|Jim/);
+  const other = createStorage();
+  other.setItem(saveKey, code);
+  assert.match(reload(other, (gameData) => { delete gameData.finishedState; }).screen(), /Welcome back/);
 });
 
 test("the autosave and the save command hold the same data", () => {

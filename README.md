@@ -68,11 +68,13 @@ what lies in every room.
 `restart` and `load` replace the current game, so they ask for a YES first. These
 commands and `save` do not count as moves.
 
-Two top-level keys in the story change this:
+Three top-level keys in the story change this:
 
 * `autosave: false` turns it off. It is on by default.
 * `saveKey` is the name in `localStorage` (default `textGameSave`). Give every
   game on the same site its own name.
+* `finishedState` is the name of a global state. When it is true, the story is
+  over, and the next visit starts a new game.
 
 ### Command history
 
@@ -111,10 +113,11 @@ The page also has to give the element around the game a height and
 
 ## Story format
 
-Top level keys: `start`, `autosave`, `saveKey`, `commandHistory`, `intro`,
-`about`, `help`, `states` (global true/false values), `allowedExternalInput`,
-`noHint`, `missingPlace`, `inventory` (what the player starts with), `aliases`,
-`items`, `variables`, `globalActions`, `onTurn` and `places`.
+Top level keys: `start`, `autosave`, `saveKey`, `finishedState`,
+`commandHistory`, `intro`, `about`, `help`, `states` (global true/false values),
+`allowedExternalInput`, `noHint`, `missingPlace`, `inventory` (what the player
+starts with), `aliases`, `items`, `variables`, `globalActions`, `onTurn` and
+`places`.
 
 Each room in `places` can have `name`, `look`, `directions`, `actions`,
 `states`, `objects`, `specialTake`, `specialDrop`, `hint`, `onEnter` and
