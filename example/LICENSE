@@ -1,0 +1,9 @@
+Copyright (c) 2016-2026 Ivaylo Getov. All rights reserved.
+
+This applies to everything in this folder: the story, the page, the pictures,
+and the look and sounds of the terminal. The MIT license in the main folder of
+this repository covers the engine only, and does not apply to these files.
+
+The one exception is textgame.js, if you made that file with
+"npm run build -- --copy". It is a copy of the engine, so the MIT license
+applies to it.

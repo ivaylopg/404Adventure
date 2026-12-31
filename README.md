@@ -176,4 +176,4 @@ A `test` item is one of these:
   `createGameData.js`.
 * **Game content:** copyright 2016-2026 Ivaylo Getov. This covers everything in
   `example/`: the story, the page, and the look and sounds of the terminal. The
-  MIT license does not apply to it.
+  MIT license does not apply to it. See `example/LICENSE`.
