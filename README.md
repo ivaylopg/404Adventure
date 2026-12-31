@@ -122,7 +122,7 @@ The page also has to give the element around the game a height and
 ## Story format
 
 Top level keys: `start`, `autosave`, `saveKey`, `finishedState`,
-`commandHistory`, `intro`, `about`, `help`, `states` (global true/false values),
+`commandHistory`, `intro`, `about`, `help`, `states` (global values, true/false or numbers),
 `allowedExternalInput`, `noHint`, `missingPlace`, `inventory` (what the player
 starts with), `aliases`, `items`, `variables`, `globalActions`, `onTurn` and
 `places`.
@@ -166,8 +166,10 @@ move. Any action can chain another one with `doMore`.
 | `toggle` | `state` | flip a state |
 | `setTrue` | `state` | set a state to true |
 | `setFalse` | `state` | set a state to false |
+| `setTo` | `state`, `value` | set a state to any value, such as a number |
+| `add` | `state`, `amount` | add to a state that is a number |
 | `condition` | `test`, `state`, `if`, `else` | compare each item in `test` with the value at the same position in `state` |
-| `moveItem` | `item`, `to` | move an item to a room, `inventory` or `nowhere` |
+| `moveItem` | `item`, `to` | move an item to a room, `here` (the current room), `inventory` or `nowhere` |
 | `locateItem` | `item`, `text` | print text with the name of the room that has the item in place of `{place}` |
 | `emitEvent` | `detail` | dispatch a `gameEvent` on `window` |
 | `achievement` | `description`, `points` | record an achievement and add points, once |

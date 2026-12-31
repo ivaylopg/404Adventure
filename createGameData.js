@@ -46,9 +46,9 @@ function findProblems({ places, start, states = {}, inventory = [], globalAction
     walk(entries, (key, value, node) => {
       if ((key === "place" || key === "destination") && typeof value === "string" && !roomExists(value)) {
         problems.add(`${label} points to missing room "${value}"`);
-      } else if (node.action === "moveItem" && key === "to" && !["inventory", "nowhere"].includes(value) && !roomExists(value)) {
+      } else if (node.action === "moveItem" && key === "to" && !["inventory", "nowhere", "here"].includes(value) && !roomExists(value)) {
         problems.add(`${label} moves an item to missing room "${value}"`);
-      } else if (["toggle", "setTrue", "setFalse"].includes(node.action) && key === "state" && !stateExists(value)) {
+      } else if (["toggle", "setTrue", "setFalse", "setTo", "add"].includes(node.action) && key === "state" && !stateExists(value)) {
         problems.add(`${label} changes unknown state "${value}"`);
       } else if (node.action === "condition" && key === "test") {
         if (value.length !== node.state.length) {
