@@ -26,7 +26,16 @@ function Game(gameData, gameContainer) {
   // two games on the same website need different keys
   const saveKey = gameData.saveKey ?? "textGameSave";
 
+  // the UP and DOWN keys bring back earlier commands, unless the story says no
+  const isCommandHistoryOn = gameData.commandHistory !== false;
+
   let container, input, output;
+  // what the player typed since the page was opened, oldest first
+  const commandHistory = [];
+  // the entry that is shown now. One past the end is the player's own new line.
+  let historyPosition = 0;
+  // the new line, kept while the player looks through the history
+  let unfinishedCommand = "";
   // what to do when the player says YES to erasing the current game, or
   // undefined if the game has not asked
   let eraseGame;
@@ -148,6 +157,11 @@ function Game(gameData, gameContainer) {
       // the arrow keys would move the caret away from the drawn cursor
       else if (e.key.startsWith("Arrow")) {
         e.preventDefault();
+        if (isCommandHistoryOn && !e.isComposing && e.key === "ArrowUp") {
+          recallCommand(historyPosition - 1);
+        } else if (isCommandHistoryOn && !e.isComposing && e.key === "ArrowDown") {
+          recallCommand(historyPosition + 1);
+        }
       }
     });
     // clicking anywhere on the game should focus the text input
@@ -195,6 +209,9 @@ function Game(gameData, gameContainer) {
       return;
     }
 
+    if (internalInput === undefined) {
+      rememberCommand(newText.trim());
+    }
     if (internalInput === undefined || clearLine === true) {
       clearInput();
       echoCommand(shortenSaveCode(parts).join(" "));
@@ -226,6 +243,32 @@ function Game(gameData, gameContainer) {
     eraseGame = onYes;
     showText(`${question} This erases your game so far: ${state.score} points after ${state.moves} moves.` +
       `<br>Type YES to ${verb}, or NO to keep playing.`);
+  }
+
+  function rememberCommand(command) {
+    // the same command several times in a row is only worth one key press
+    if (command !== commandHistory.at(-1)) {
+      commandHistory.push(command);
+    }
+    historyPosition = commandHistory.length;
+    unfinishedCommand = "";
+  }
+
+  // puts an earlier command in the input, ready to send or to change
+  function recallCommand(position) {
+    if (position < 0 || position > commandHistory.length) {
+      return;
+    }
+    if (historyPosition === commandHistory.length) {
+      unfinishedCommand = input.textContent;
+    }
+    historyPosition = position;
+    input.textContent = commandHistory[position] ?? unfinishedCommand;
+    // the caret would stay in front of the new text
+    const selection = window.getSelection();
+    selection.selectAllChildren(input);
+    selection.collapseToEnd();
+    container.scrollTop = container.scrollHeight;
   }
 
   // returns true if the words were an answer to askToEraseGame

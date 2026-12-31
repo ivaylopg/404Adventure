@@ -63,6 +63,12 @@ Two top-level keys in the story change this:
 * `saveKey` is the name in `localStorage` (default `textGameSave`). Give every
   game on the same site its own name.
 
+### Command history
+
+The UP key brings back earlier commands, and DOWN goes forward again. The list is
+not saved, so it is empty when the page opens. `commandHistory: false` at the top
+level of the story turns it off. It is on by default.
+
 ### Winning
 
 The story sends the event `win` at the end. The page in `example/` then stores
@@ -89,10 +95,10 @@ class next to `historytext`.
 
 ## Story format
 
-Top level keys: `start`, `autosave`, `saveKey`, `intro`, `about`, `help`,
-`states` (global true/false values), `allowedExternalInput`, `noHint`,
-`missingPlace`, `inventory` (what the player starts with), `aliases`, `items`,
-`variables`, `globalActions`, `onTurn` and `places`.
+Top level keys: `start`, `autosave`, `saveKey`, `commandHistory`, `intro`,
+`about`, `help`, `states` (global true/false values), `allowedExternalInput`,
+`noHint`, `missingPlace`, `inventory` (what the player starts with), `aliases`,
+`items`, `variables`, `globalActions`, `onTurn` and `places`.
 
 Each room in `places` can have `name`, `look`, `directions`, `actions`,
 `states`, `objects`, `specialTake`, `specialDrop`, `hint`, `onEnter` and

@@ -60,6 +60,7 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
     localStorage,
     console: { log() {}, warn() {}, error() {} },
     CustomEvent: class { constructor(type, { detail }) { this.detail = detail; } },
+    getSelection: () => ({ selectAllChildren() {}, collapseToEnd() {} }),
     dispatchEvent(event) { events.push(event.detail); },
     prompt: (message, code) => { saveCode = code; },
     document: {
@@ -88,7 +89,14 @@ function startGame(prepare = () => {}, localStorage = createStorage()) {
     return printed.map(textOf).join("\n");
   }
 
+  // presses a key that is not a letter, and returns what is in the input then
+  function press(key) {
+    input.listeners.keydown({ key, preventDefault() {} });
+    return input.textContent;
+  }
+
   return {
+    press,
     externalInput: (command) => window.game.externalInput(command, false),
     say,
     sayAll: (...commands) => commands.map(say).join("\n"),
@@ -394,6 +402,34 @@ test("the toolbar stays for the ride, and three tries remove it", () => {
   assert.deepStrictEqual(game.events, ["toolbarRemoved"]);
   assert.strictEqual(game.isCarrying("toolbar"), false);
   assert.doesNotMatch(game.say("i"), /Toolbar/);
+});
+
+test("UP and DOWN go through the earlier commands", () => {
+  const game = startGame();
+  assert.strictEqual(game.press("ArrowUp"), "");
+  game.sayAll("look", "look", "Look Door", "i");
+  // commands that the page sends were not typed
+  game.externalInput("help");
+  game.input.textContent = "use sw";
+  // the repeated command is there once, and the list stops at the oldest one
+  assert.deepStrictEqual(["ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp"].map(game.press), ["i", "Look Door", "look", "look"]);
+  // and the unfinished one is still there at the end
+  assert.deepStrictEqual(["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"].map(game.press), ["Look Door", "i", "use sw", "use sw"]);
+  // a recalled command can be sent, and is the newest one after that
+  game.press("ArrowUp");
+  game.press("ArrowUp");
+  game.press("Enter");
+  assert.strictEqual(game.press("ArrowUp"), "Look Door");
+  assert.strictEqual(game.press("ArrowUp"), "i");
+});
+
+test("the command history can be turned off", () => {
+  const game = startGame((gameData) => { gameData.commandHistory = false; });
+  game.say("look");
+  assert.strictEqual(game.press("ArrowUp"), "");
+  const byDefault = startGame((gameData) => { delete gameData.commandHistory; });
+  byDefault.say("look");
+  assert.strictEqual(byDefault.press("ArrowUp"), "look");
 });
 
 test("the buttons on the toolbar give hints, look around and read the stars", () => {
