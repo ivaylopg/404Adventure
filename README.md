@@ -84,7 +84,8 @@ level of the story turns it off. It is on by default.
 
 The story sends the event `win` at the end. The page in `example/` then stores
 the progress in `localStorage` under `404adventure`, so that other pages on the
-same site can show a badge. It also sends `toolbarRemoved`, which plays a sound.
+same site can show a badge. Only the win with the best score is kept. The story
+also sends `toolbarRemoved`, which plays a sound.
 
 ## Styles
 
